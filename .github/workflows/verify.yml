@@ -25,7 +25,7 @@ env:
   # Core revision that provides eshu-admin. Bump together with the
   # compatibleCore ranges the registry accepts. Conformance cells check out the
   # core version each entry declares in registryChecks.coreTestMatrix instead.
-  ESHU_CORE_REF: 08b0fd88389d6f4da4bce8af7161efe7386c421e
+  ESHU_CORE_REF: 8d61283bba3060042fd2ee540e35c83af6cb9950
 
 jobs:
   registry:
@@ -58,17 +58,28 @@ jobs:
         run: |
           if [ "$REF_TYPE" = "tag" ]; then
             git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
-            git merge-base --is-ancestor HEAD refs/remotes/origin/main || {
-              echo "::error::release tag $REF_NAME must point to a commit reachable from main"
+            HEAD_SHA="$(git rev-parse HEAD)"
+            MAIN_SHA="$(git rev-parse refs/remotes/origin/main)"
+            if [ "$HEAD_SHA" != "$MAIN_SHA" ]; then
+              echo "::error::release tag $REF_NAME ($HEAD_SHA) must point to the current main tip ($MAIN_SHA) so later revocations cannot be omitted"
               exit 1
-            }
-            go run ./cmd/registry-index check-append-only --base refs/remotes/origin/main
-            if git rev-parse --verify --quiet HEAD^ >/dev/null; then
-              go run ./cmd/registry-index check-append-only --base HEAD^
             fi
             PREV_TAG="$(git tag --list 'v*' --sort=-v:refname | awk -v cur="$REF_NAME" '$0 != cur { print; exit }')"
             if [ -n "$PREV_TAG" ]; then
+              git merge-base --is-ancestor "$PREV_TAG" HEAD || {
+                echo "::error::release tag $REF_NAME must be a descendant of prior release tag $PREV_TAG"
+                exit 1
+              }
               go run ./cmd/registry-index check-append-only --base "$PREV_TAG"
+              ANCESTOR_RANGE="${PREV_TAG}..HEAD^"
+            else
+              ANCESTOR_RANGE="HEAD^"
+            fi
+            if git rev-parse --verify --quiet HEAD^ >/dev/null; then
+              while IFS= read -r ancestor; do
+                [ -n "$ancestor" ] || continue
+                go run ./cmd/registry-index check-append-only --base "$ancestor"
+              done < <(git rev-list --first-parent "$ANCESTOR_RANGE")
             fi
             exit 0
           fi
