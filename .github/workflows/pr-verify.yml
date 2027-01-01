@@ -1,0 +1,20 @@
+name: pr-verify
+
+# Runs on pull requests only. Nothing here uses secrets, and the token is
+# read-only: the conformance job executes publisher code from the entries a PR
+# proposes, so it is deliberately isolated from everything that could publish.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-verify-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    uses: ./.github/workflows/verify.yml
+    with:
+      append_only_base: origin/${{ github.base_ref }}

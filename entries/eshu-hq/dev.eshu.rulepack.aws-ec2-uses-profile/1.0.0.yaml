@@ -1,0 +1,49 @@
+componentId: dev.eshu.rulepack.aws-ec2-uses-profile
+publisher: eshu-hq
+version: 1.0.0
+lifecycleChannel: experimental
+manifestDigest: sha256:cb2218e8c2253c649af2318b0d752c92761500aaa93419c07515eb8002770d8d
+artifacts:
+  - image: ghcr.io/eshu-hq/rule-packs/aws-ec2-uses-profile@sha256:2222222222222222222222222222222222222222222222222222222222222222
+compatibleCore: ">=0.0.5 <0.2.0"
+componentType: rule-pack
+consumedFacts:
+  - kind: aws_ec2_instance
+    schemaVersions: [1.0.0]
+    sourceConfidence: [reported]
+  - kind: aws_iam_instance_profile
+    schemaVersions: [1.0.0]
+    sourceConfidence: [reported]
+emittedGraph:
+  edges:
+    - USES_PROFILE
+consumerContracts:
+  reducer:
+    phases:
+      - correlation_pack:derived_edges
+telemetry:
+  metricsPrefix: eshu_dp_rulepack_aws_ec2_uses_profile_
+source:
+  repository: https://github.com/eshu-hq/eshu/tree/main/go/tools/internal/conformance/testdata/correlation-dsl/packs/aws
+review:
+  pr: https://github.com/eshu-hq/eshu/issues/13763
+provenance:
+  required: true
+  mode: sigstore
+  signature: sigstore:pending
+conformance:
+  schemaVersion: correlation-dsl
+  status: passed
+  proofUri: local://go/tools/internal/conformance/testdata/correlation-dsl/corpus.yaml
+publication:
+  status: draft
+compatibilityBadge:
+  manifestApiVersion: eshu.dev/v1alpha1
+  runtimeProtocol: correlation-dsl
+  adapter: bundle
+registryChecks:
+  coreTestMatrix:
+    - 0.1.0
+  conformance:
+    pack: go/tools/internal/conformance/testdata/correlation-dsl/packs/aws/ec2_uses_profile.yaml
+    fixtures: go/tools/internal/conformance/testdata/correlation-dsl/corpus.yaml
