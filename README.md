@@ -132,14 +132,11 @@ lists the **latest version** of each component. Older versions stay in
 PR). Release CI compiles it, signs it, and attaches it to a release. If you do
 commit one, CI requires it to exist and equal the compiled output.
 
-### Known gap
-
-The shipped verifier requires a *published* entry to have
-`policyResult: installable`. A published entry that is later revoked therefore
-fails `eshu-admin component index verify` with `missing_compatibility_badge`,
-even though the registry compiled it correctly. The compiler does not hide
-this by leaving the badge as `installable`; the verifier rule belongs to core.
-Seed revoked entries are drafts for that reason.
+Revoked entries (both `published` and `draft`) compile with
+`revocation.revoked: true`, `installable: false`, and
+`compatibilityBadge.policyResult: revoked`, which core's
+`eshu-admin component index verify` validates starting at `eshu` commit
+`8d61283bba` (eshu-hq/eshu#13829).
 
 ## Commands
 
@@ -171,9 +168,12 @@ conformance, which need published artifacts and publisher source; CI runs those.
 a release signs went through the same checks a pull request does.
 
 1. **registry checks**: formatting, `go vet`, `go test -race`,
-   `registry-index check`, append-only against the merged base (skipped with a
-   notice when there is none, such as a tag push), compile reproducibility, and
-   the conformance plan.
+   `registry-index check`, append-only history verification (on PRs against the
+   target branch; on `main` pushes against `github.event.before`, failing closed
+   if empty; on `v*` release tags failing closed unless `HEAD` equals the
+   current `origin/main` tip, is a descendant of any prior `v*` tag, and passes
+   `check-append-only` against every first-parent commit since the prior tag),
+   compile reproducibility, and the conformance plan.
 2. **signature and provenance**: `verify-provenance` with Cosign, writing the
    provenance records.
 3. **conformance matrix**: one cell per published entry and declared core
