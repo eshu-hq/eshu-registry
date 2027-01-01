@@ -9,9 +9,13 @@ on:
   workflow_call:
     inputs:
       append_only_base:
-        description: Git ref or commit of the merged base for the append-only check. Empty or all zeros skips it with a notice.
+        description: Git ref or commit of the merged base for the append-only check. Empty or all zeros skips it unless require_append_only is true.
         type: string
         default: ""
+      require_append_only:
+        description: Fail closed if append-only history verification cannot run against a valid base (required for release signing).
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -48,9 +52,32 @@ jobs:
       - name: Append-only history
         env:
           BASE: ${{ inputs.append_only_base }}
+          REQUIRE_APPEND_ONLY: ${{ inputs.require_append_only }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
+          if [ "$REF_TYPE" = "tag" ]; then
+            git fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+            git merge-base --is-ancestor HEAD refs/remotes/origin/main || {
+              echo "::error::release tag $REF_NAME must point to a commit reachable from main"
+              exit 1
+            }
+            go run ./cmd/registry-index check-append-only --base refs/remotes/origin/main
+            if git rev-parse --verify --quiet HEAD^ >/dev/null; then
+              go run ./cmd/registry-index check-append-only --base HEAD^
+            fi
+            PREV_TAG="$(git tag --list 'v*' --sort=-v:refname | awk -v cur="$REF_NAME" '$0 != cur { print; exit }')"
+            if [ -n "$PREV_TAG" ]; then
+              go run ./cmd/registry-index check-append-only --base "$PREV_TAG"
+            fi
+            exit 0
+          fi
           if [ -z "$BASE" ] || [ -z "${BASE//0/}" ] || [ "$BASE" = "origin/" ]; then
-            echo "::notice title=append-only not run::no merged base to compare against (first push or tag)"
+            if [ "$REQUIRE_APPEND_ONLY" = "true" ]; then
+              echo "::error::append-only verification requires a valid base commit"
+              exit 1
+            fi
+            echo "::notice title=append-only not run::no merged base to compare against"
             exit 0
           fi
           go run ./cmd/registry-index check-append-only --base "$BASE"
@@ -87,7 +114,7 @@ jobs:
           if-no-files-found: error
 
   conformance:
-    name: conformance ${{ matrix.componentType }} ${{ matrix.id }} ${{ matrix.coreVersion }}
+    name: conformance ${{ matrix.status == 'run' && '' || format('[{0}] ', matrix.status) }}${{ matrix.componentType }} ${{ matrix.id }} ${{ matrix.coreVersion }}
     needs: registry
     runs-on: ubuntu-latest
     strategy:

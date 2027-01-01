@@ -20,7 +20,8 @@ jobs:
   verify:
     uses: ./.github/workflows/verify.yml
     with:
-      append_only_base: ${{ github.ref_type == 'branch' && github.event.before || '' }}
+      append_only_base: ${{ github.ref_type == 'branch' && github.event.before || 'origin/main' }}
+      require_append_only: true
 
   publish:
     name: sign and publish
