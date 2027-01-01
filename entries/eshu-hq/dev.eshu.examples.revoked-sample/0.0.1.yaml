@@ -1,0 +1,39 @@
+componentId: dev.eshu.examples.revoked-sample
+publisher: eshu-hq
+version: 0.0.1
+lifecycleChannel: experimental
+manifestDigest: sha256:931054e589cd0426749be92cd988bb53ebce4832593eb4c19049275987025621
+artifacts:
+  - image: ghcr.io/eshu-hq/examples/revoked-sample-collector@sha256:3333333333333333333333333333333333333333333333333333333333333333
+compatibleCore: ">=0.0.5 <0.2.0"
+componentType: collector
+collectorKinds:
+  - revokedsample
+emittedFacts:
+  - kind: dev.eshu.examples.revoked-sample.record
+    schemaVersions: [1.0.0]
+    sourceConfidence: [reported]
+consumerContracts:
+  reducer:
+    phases:
+      - source_evidence_only:no_graph_truth
+telemetry:
+  metricsPrefix: eshu_dp_example_revoked_sample_
+source:
+  repository: https://github.com/eshu-hq/eshu-registry/tree/main/entries/eshu-hq/dev.eshu.examples.revoked-sample
+review:
+  pr: https://github.com/eshu-hq/eshu/issues/13763
+provenance:
+  required: true
+  mode: sigstore
+  signature: sigstore:pending
+conformance:
+  schemaVersion: eshu.extension.conformance.v1
+  status: passed
+  proofUri: local://examples/collector-extensions/pagerduty/testdata/fixtures/complete-result.json
+publication:
+  status: draft
+compatibilityBadge:
+  manifestApiVersion: eshu.dev/v1alpha1
+  runtimeProtocol: collector-sdk/v1alpha1
+  adapter: process

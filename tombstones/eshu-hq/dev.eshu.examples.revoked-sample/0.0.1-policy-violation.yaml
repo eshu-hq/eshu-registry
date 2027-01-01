@@ -1,0 +1,9 @@
+scope: version
+publisher: eshu-hq
+componentId: dev.eshu.examples.revoked-sample
+version: 0.0.1
+reasonCode: policy_violation
+reason: Synthetic seed record that proves the revocation path; this sample was never installable.
+revokedAt: "2027-01-15T00:00:00Z"
+review:
+  pr: https://github.com/eshu-hq/eshu/issues/13763

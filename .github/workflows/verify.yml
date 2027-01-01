@@ -1,0 +1,270 @@
+name: verify-registry
+
+# Reusable gate shared by pr-verify and release-index, so the bytes a release
+# signs went through exactly the checks a pull request does. Nothing here uses
+# secrets or write permissions: the conformance job executes publisher code
+# from the entries under review, so it is deliberately isolated from anything
+# that could publish.
+on:
+  workflow_call:
+    inputs:
+      append_only_base:
+        description: Git ref or commit of the merged base for the append-only check. Empty or all zeros skips it with a notice.
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+env:
+  GOTOOLCHAIN: go1.26.12
+  # Core revision that provides eshu-admin. Bump together with the
+  # compatibleCore ranges the registry accepts. Conformance cells check out the
+  # core version each entry declares in registryChecks.coreTestMatrix instead.
+  ESHU_CORE_REF: 08b0fd88389d6f4da4bce8af7161efe7386c421e
+
+jobs:
+  registry:
+    name: registry checks
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Format
+        run: test -z "$(gofmt -l .)"
+      - name: Vet
+        run: go vet ./...
+      - name: Unit and integration tests
+        run: go test -race -count=1 ./...
+      - name: Validate entries, derive badges, check determinism and collisions
+        run: go run ./cmd/registry-index check
+      - name: Append-only history
+        env:
+          BASE: ${{ inputs.append_only_base }}
+        run: |
+          if [ -z "$BASE" ] || [ -z "${BASE//0/}" ] || [ "$BASE" = "origin/" ]; then
+            echo "::notice title=append-only not run::no merged base to compare against (first push or tag)"
+            exit 0
+          fi
+          go run ./cmd/registry-index check-append-only --base "$BASE"
+      - name: Compile reproducibility
+        run: go run ./cmd/registry-index check-drift
+      - name: Conformance plan
+        id: plan
+        run: |
+          go run ./cmd/registry-index conformance-plan > conformance-plan.json
+          echo "matrix=$(jq -c . conformance-plan.json)" >> "$GITHUB_OUTPUT"
+
+  provenance:
+    name: signature and provenance
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      # Published entries must verify against their declared source identity,
+      # eshu.component.* annotations, and SLSA provenance. The records this
+      # writes, not the authored signature string, are what badge derivation
+      # trusts. Draft entries have no released artifact and stay missing_proof.
+      - name: Verify Cosign signatures, annotations, and SLSA provenance
+        run: go run ./cmd/registry-index verify-provenance --results-out dist/provenance/provenance.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: verification-provenance
+          path: dist/provenance/provenance.json
+          if-no-files-found: error
+
+  conformance:
+    name: conformance ${{ matrix.componentType }} ${{ matrix.id }} ${{ matrix.coreVersion }}
+    needs: registry
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.registry.outputs.matrix) }}
+    steps:
+      - name: Not run
+        if: matrix.status != 'run'
+        env:
+          STATUS: ${{ matrix.status }}
+          REASON: ${{ matrix.reason }}
+          COMPONENT: ${{ matrix.id }}
+        run: |
+          echo "::notice title=conformance ${STATUS}::${COMPONENT}: ${REASON}"
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: matrix.status == 'run'
+        with:
+          go-version: 1.26.12
+      - name: Check out the publisher source at the release tag
+        if: matrix.status == 'run'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ matrix.sourceRepo }}
+          ref: ${{ matrix.sourceRef }}
+          path: source
+          persist-credentials: false
+      # Every cell runs against the core version it declares, collectors and
+      # rule packs alike, so a missing core tag fails the cell.
+      - name: Check out core at the declared test version
+        if: matrix.status == 'run' && (matrix.componentType == 'rule-pack' || matrix.componentType == 'collector')
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: eshu-hq/eshu
+          ref: v${{ matrix.coreVersion }}
+          path: eshu-core
+          persist-credentials: false
+      # eshu-sdk/collector/conformance has no standalone CLI; publishers run it
+      # as Go tests, so the matrix runs the publisher's own Conformance tests.
+      # go test exits 0 with "[no tests to run]" when nothing matches, so the
+      # step counts passed top-level Conformance tests from the JSON stream and
+      # fails when there are none.
+      - name: Collector conformance (eshu-sdk/collector/conformance)
+        id: collector
+        if: matrix.status == 'run' && matrix.componentType == 'collector'
+        env:
+          ESHU_CORE_DIR: ${{ github.workspace }}/eshu-core
+          ESHU_CORE_VERSION: ${{ matrix.coreVersion }}
+          # Empty for a plain https://github.com/<owner>/<repo> source; the
+          # module directory for a .../tree/<ref>/<subdir> source. The plan
+          # validated it as a clean relative path, and it is checked again here.
+          SOURCE_SUBDIR: ${{ matrix.sourceSubdir }}
+        run: |
+          set -euo pipefail
+          root="$(realpath "$GITHUB_WORKSPACE/source")"
+          module="$root"
+          if [ -n "$SOURCE_SUBDIR" ]; then
+            module="$(realpath "$root/$SOURCE_SUBDIR" 2>/dev/null || true)"
+            case "$module" in
+              "$root"/*) ;;
+              *)
+                echo "::error title=source subdirectory missing::source.repository names '$SOURCE_SUBDIR', which does not exist inside the release tag checkout or leaves it"
+                exit 1
+                ;;
+            esac
+          fi
+          if [ ! -f "$module/go.mod" ]; then
+            echo "::error title=no go.mod::collector conformance needs a Go module at '${SOURCE_SUBDIR:-.}' in the release tag, and $module/go.mod does not exist"
+            exit 1
+          fi
+          cd "$module"
+          log="$RUNNER_TEMP/conformance.jsonl"
+          rc=0
+          go test -race -count=1 -json -run Conformance ./... > "$log" || rc=$?
+          passed=$(jq -Rn '[inputs | fromjson? | select(.Action == "pass" and .Test != null and (.Test | contains("/") | not) and (.Test | test("Conformance")))] | length' "$log")
+          echo "conformance tests passed: $passed (go test exit $rc)"
+          if [ "$rc" -ne 0 ]; then
+            jq -Rr 'fromjson? | select(.Action == "output") | .Output' "$log" | tail -n 200 >&2
+            exit "$rc"
+          fi
+          if [ "$passed" -eq 0 ]; then
+            echo "::error title=no conformance tests ran::go test -run Conformance executed zero passing tests; a publisher must ship Conformance tests"
+            exit 1
+          fi
+      - name: Rule-pack conformance (eshu-conformance correlation-dsl)
+        id: rulepack
+        if: matrix.status == 'run' && matrix.componentType == 'rule-pack'
+        env:
+          PACK: ${{ matrix.pack }}
+          FIXTURES: ${{ matrix.fixtures }}
+        working-directory: eshu-core/go/tools
+        run: go run ./cmd/eshu-conformance correlation-dsl -pack "$GITHUB_WORKSPACE/source/$PACK" -fixtures "$GITHUB_WORKSPACE/source/$FIXTURES"
+      # Reducer plugins stay reserved until ADR-007 Decision Gate 3 opens. The
+      # eshu-sdk/reducer/conformance suite is wired here so the cell exists,
+      # but a reserved_component_type entry cannot merge, so it never runs.
+      - name: Reducer conformance (eshu-sdk/reducer/conformance)
+        if: matrix.status == 'run' && matrix.componentType == 'reducer'
+        run: |
+          echo "reducer conformance is gated behind ADR-007 Decision Gate 3" >&2
+          exit 1
+      # The record comes from the step outcomes above, bound to the artifact
+      # digest from the plan. It is written here so the verdict job, which
+      # never executes publisher code, can read it.
+      - name: Record the conformance result
+        if: always() && matrix.status == 'run'
+        env:
+          PUBLISHER: ${{ matrix.publisher }}
+          COMPONENT: ${{ matrix.id }}
+          VERSION: ${{ matrix.version }}
+          DIGEST: ${{ matrix.artifactDigest }}
+          CORE: ${{ matrix.coreVersion }}
+          # Unique per cell, computed by the plan, so the artifacts merge into
+          # one directory without overwriting each other.
+          RESULT_FILE: ${{ matrix.resultFile }}
+          STATUS: ${{ (steps.collector.outcome == 'success' || steps.rulepack.outcome == 'success') && 'passed' || 'failed' }}
+        run: |
+          mkdir -p verification
+          jq -n --arg publisher "$PUBLISHER" --arg id "$COMPONENT" --arg version "$VERSION" --arg digest "$DIGEST" --arg core "$CORE" --arg status "$STATUS" \
+            '{apiVersion: "eshu.dev/registry-verification/v1alpha1", records: [{publisher: $publisher, componentId: $id, version: $version, artifactDigest: $digest, check: "conformance", coreVersion: $core, status: $status}]}' \
+            > "verification/${RESULT_FILE:?conformance plan gave this cell no resultFile}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && matrix.status == 'run'
+        with:
+          name: verification-conformance-${{ strategy.job-index }}
+          path: verification/${{ matrix.resultFile }}
+          if-no-files-found: error
+
+  verified-index:
+    name: compile and verify the index
+    # Runs only when registry checks, provenance, and every conformance cell
+    # passed. A failed or missing proof never reaches this job.
+    needs: [registry, provenance, conformance]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          pattern: verification-*
+          merge-multiple: true
+          path: dist/verification
+      - name: Derive badges from the verification records
+        run: go run ./cmd/registry-index check --verification-results dist/verification
+      - name: Compile the verified index
+        run: go run ./cmd/registry-index compile --verification-results dist/verification --out dist/community-extension-index.yaml
+      # Compiles twice with the same records and requires identical bytes. A
+      # tracked community-extension-index.yaml must also exist and match; an
+      # untracked one is a release artifact.
+      - name: Compile reproducibility and committed index drift
+        run: |
+          args=(--verification-results dist/verification)
+          if git ls-files --error-unmatch community-extension-index.yaml >/dev/null 2>&1; then
+            args+=(--committed-index community-extension-index.yaml)
+          fi
+          go run ./cmd/registry-index check-drift "${args[@]}"
+      - name: Check out core at the pinned revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: eshu-hq/eshu
+          ref: ${{ env.ESHU_CORE_REF }}
+          path: eshu-core
+          persist-credentials: false
+      - name: Build eshu-admin
+        working-directory: eshu-core/go
+        run: go build -o "$GITHUB_WORKSPACE/dist/eshu-admin" ./cmd/eshu-admin
+      - name: Verify the compiled index with the shipped verifier
+        run: dist/eshu-admin component index verify --json dist/community-extension-index.yaml
+      - name: Checksum
+        working-directory: dist
+        run: sha256sum community-extension-index.yaml | tee community-extension-index.yaml.sha256
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: verified-index
+          path: |
+            dist/community-extension-index.yaml
+            dist/community-extension-index.yaml.sha256
+          if-no-files-found: error
