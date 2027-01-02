@@ -33,6 +33,26 @@ func CertificateIdentityRegexp(sourceRepository string) (string, error) {
 	return "^https://github\\.com/" + regexp.QuoteMeta(slug) + `/\.github/workflows/[^@]+@refs/(tags|heads)/.+$`, nil
 }
 
+// CertificateIdentityRegexpForEntry binds the accepted Sigstore certificate
+// identity for an entry. For eshu-hq first-party entries (which sign with
+// keyless DSSE bundles and SLSA v1 attestations rather than simple-signing -a
+// annotations), the identity is pinned to the exact release tag v<version> so
+// an artifact from another branch or older release cannot pass verification.
+func CertificateIdentityRegexpForEntry(e Entry) (string, error) {
+	if !isFirstParty(e) {
+		return CertificateIdentityRegexp(e.Source.Repository)
+	}
+	slug, err := repoSlug(e.Source.Repository)
+	if err != nil {
+		return "", err
+	}
+	version := strings.TrimSpace(e.Version)
+	if version == "" {
+		return "", fmt.Errorf("first-party entry %q requires non-empty version for release-tag identity pin", e.ComponentID)
+	}
+	return "^https://github\\.com/" + regexp.QuoteMeta(slug) + `/\.github/workflows/[^@]+@refs/tags/v` + regexp.QuoteMeta(version) + `$`, nil
+}
+
 // ExpectedAnnotations returns the eshu.component.* signature annotations core
 // binds for an entry, in the format core's strict mode checks. The payload
 // schema reference annotation is omitted because the index does not carry it.
@@ -117,7 +137,7 @@ func VerifyPublishedRecords(ctx context.Context, run CommandRunner, cosign strin
 			Check:          CheckProvenance,
 			Status:         string(OutcomePassed),
 		}
-		identity, err := CertificateIdentityRegexp(e.Source.Repository)
+		identity, err := CertificateIdentityRegexpForEntry(e)
 		if err != nil {
 			failures = append(failures, fmt.Errorf("%s@%s: %w", e.ComponentID, e.Version, err))
 			record.Status = string(OutcomeFailed)
@@ -149,6 +169,9 @@ func verifyArtifact(ctx context.Context, run CommandRunner, cosign string, e Ent
 	}
 	verify = append(verify, image)
 	if err := run(ctx, cosign, verify...); err != nil {
+		if isFirstParty(e) {
+			return fmt.Errorf("release-tag signature verification failed for %s: %w", imageDigest(image), err)
+		}
 		return fmt.Errorf("signature or annotation verification failed for %s: %w", imageDigest(image), err)
 	}
 	attest := append([]string{"verify-attestation", "--type", SLSAPredicateType}, base...)

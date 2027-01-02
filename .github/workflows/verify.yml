@@ -75,11 +75,13 @@ jobs:
         with:
           go-version-file: go.mod
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
-      # Published entries must verify against their declared source identity,
-      # eshu.component.* annotations, and SLSA provenance. The records this
-      # writes, not the authored signature string, are what badge derivation
-      # trusts. Draft entries have no released artifact and stay missing_proof.
-      - name: Verify Cosign signatures, annotations, and SLSA provenance
+      # Published entries must verify against their declared source identity
+      # (exact release tag v<version> for eshu-hq first-party entries; repo
+      # workflow identity plus eshu.component.* annotations for community
+      # entries) and SLSA provenance. The records this writes, not the authored
+      # signature string, are what badge derivation trusts. Draft entries have
+      # no released artifact and stay missing_proof.
+      - name: Verify Cosign signatures and SLSA provenance
         run: go run ./cmd/registry-index verify-provenance --results-out dist/provenance/provenance.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
@@ -137,6 +139,9 @@ jobs:
         env:
           ESHU_CORE_DIR: ${{ github.workspace }}/eshu-core
           ESHU_CORE_VERSION: ${{ matrix.coreVersion }}
+          # GCC 15 defaults to C23, which breaks C17 tree-sitter grammars used
+          # by CGo collectors (e.g. eshu-collector-git); match collector CI.
+          CGO_CFLAGS: '-O2 -g -std=gnu17'
           # Empty for a plain https://github.com/<owner>/<repo> source; the
           # module directory for a .../tree/<ref>/<subdir> source. The plan
           # validated it as a clean relative path, and it is checked again here.
@@ -166,7 +171,7 @@ jobs:
           passed=$(jq -Rn '[inputs | fromjson? | select(.Action == "pass" and .Test != null and (.Test | contains("/") | not) and (.Test | test("Conformance")))] | length' "$log")
           echo "conformance tests passed: $passed (go test exit $rc)"
           if [ "$rc" -ne 0 ]; then
-            jq -Rr 'fromjson? | select(.Action == "output") | .Output' "$log" | tail -n 200 >&2
+            jq -Rr 'fromjson? | select(.Action == "output" or .Action == "build-output") | .Output' "$log" | tail -n 200 >&2
             exit "$rc"
           fi
           if [ "$passed" -eq 0 ]; then

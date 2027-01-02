@@ -140,7 +140,10 @@ func overrideIssues(f EntryFile, badge Badge) []Issue {
 	return issues
 }
 
-const legacyFirstPartyMetricsRoot = "eshu_dp_"
+const (
+	legacyFirstPartyMetricsRoot = "eshu_dp_"
+	legacyGitCollectorID        = "dev.eshu.collector.git"
+)
 
 type kindClaim struct {
 	componentID string
@@ -155,17 +158,17 @@ type prefixClaim struct {
 
 // allowedFirstPartyRootPrefix reports whether two distinct eshu-hq entries
 // share only the legacy first-party data-plane root prefix ("eshu_dp_", owned
-// by eshu-collector-git) as a parent of another eshu-hq component's
-// "eshu_dp_<component>_" prefix. Exact prefix matches and any cross-publisher
-// or non-root overlaps remain collisions.
+// exclusively by first-party dev.eshu.collector.git) as a parent of another
+// eshu-hq component's "eshu_dp_<component>_" prefix. Exact prefix matches and
+// any cross-publisher, non-git root, or non-root overlaps remain collisions.
 func allowedFirstPartyRootPrefix(prefix string, cur Entry, other string, owner prefixClaim) bool {
 	if prefix == other || cur.Publisher != "eshu-hq" || owner.publisher != "eshu-hq" {
 		return false
 	}
-	if other == legacyFirstPartyMetricsRoot && owner.firstParty && strings.HasPrefix(prefix, legacyFirstPartyMetricsRoot) {
+	if other == legacyFirstPartyMetricsRoot && owner.firstParty && owner.componentID == legacyGitCollectorID && strings.HasPrefix(prefix, legacyFirstPartyMetricsRoot) {
 		return true
 	}
-	if prefix == legacyFirstPartyMetricsRoot && isFirstParty(cur) && strings.HasPrefix(other, legacyFirstPartyMetricsRoot) {
+	if prefix == legacyFirstPartyMetricsRoot && isFirstParty(cur) && cur.ComponentID == legacyGitCollectorID && strings.HasPrefix(other, legacyFirstPartyMetricsRoot) {
 		return true
 	}
 	return false

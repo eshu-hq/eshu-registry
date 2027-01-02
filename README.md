@@ -41,12 +41,13 @@ registryChecks:
 ```
 
 Fact kinds an emitted collector claims must use a vendor reverse-DNS prefix
-(`<org>.<domain>.<kind>`). Core-owned namespaces (`ci.*`, `code.*`, `cloud.*`,
-`aws.*`, `k8s.*`, `kubernetes.*`, `git.*`, `repo.*`, `iac.*`, `sbom.*`,
-`incident.*`, `observability.*`, `vulnerability.*`, `finding.*`, `security.*`,
-`supplychain.*`, and the other dotted roots in core's fact kind registry) are
-rejected. The registry carries no core-issued grant, so it accepts no
-exception.
+(`<org>.<domain>.<kind>`) for community and experimental entries. Core-owned
+namespaces (`ci.*`, `code.*`, `cloud.*`, `aws.*`, `k8s.*`, `kubernetes.*`,
+`git.*`, `repo.*`, `iac.*`, `sbom.*`, `incident.*`, `observability.*`,
+`vulnerability.*`, `finding.*`, `security.*`, `supplychain.*`, and the other
+dotted roots in core's fact kind registry) are rejected for non-first-party
+entries. Only `publisher: eshu-hq` entries on `lifecycleChannel: first-party`
+may declare and share core-owned fact kinds.
 
 Publishers author the three runtime inputs of `compatibilityBadge`
 (`manifestApiVersion`, `runtimeProtocol`, `adapter`). Everything else in the
@@ -102,7 +103,9 @@ that did the verifying:
 ```
 
 - `verify-provenance --results-out` writes the `provenance` record after
-  `cosign verify` (identity, `eshu.component.*` annotations) and
+  `cosign verify` (repository OIDC identity plus `eshu.component.*` annotations
+  for community entries, or exact release-tag `@refs/tags/v<version>` OIDC
+  identity for `eshu-hq` `first-party` entries) and
   `cosign verify-attestation --type slsaprovenance1` pass for every artifact.
 - Each conformance matrix cell writes a `conformance` record for its
   `coreVersion`. The entry needs a passed record for every core version in
@@ -158,7 +161,7 @@ conformance, which need published artifacts and publisher source; CI runs those.
 | `compile` | the same conditions as `check`, or a verification record fails, is stale, or names no entry |
 | `check-drift [--committed-index <path>]` | two compiles into separate temporary files differ byte-for-byte, or `--committed-index` names a file that is missing or differs from the compiled output |
 | `check-append-only --base <ref>` | a file under `entries/` or `tombstones/` changed or was deleted since the merge base, or a tombstone scope narrowed |
-| `verify-provenance [--results-out <path>]` | a published entry fails `cosign verify` (identity, `eshu.component.*` annotations) or SLSA provenance verification; `--results-out` also writes the provenance records, failures included |
+| `verify-provenance [--results-out <path>]` | a published entry fails `cosign verify` (exact release-tag identity for `eshu-hq` `first-party` entries, or repo identity + `eshu.component.*` annotations for community entries) or SLSA provenance verification; `--results-out` also writes the provenance records, failures included |
 | `conformance-plan` | (prints the PR conformance matrix) |
 
 ## CI

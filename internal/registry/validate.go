@@ -110,6 +110,9 @@ func (v *entryValidator) validateRequired(e Entry) {
 	}
 }
 
+// IsFirstParty reports whether e is an eshu-hq first-party entry.
+func IsFirstParty(e Entry) bool { return isFirstParty(e) }
+
 func isFirstParty(e Entry) bool {
 	return e.Publisher == "eshu-hq" && e.LifecycleChannel == "first-party"
 }

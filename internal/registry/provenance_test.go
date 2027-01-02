@@ -166,10 +166,14 @@ func TestVerifyPublishedFirstPartyVerifiesKeylessSignatureAndSLSAWithoutAnnotati
 		t.Fatalf("first-party verify must not require legacy -a annotations: %v", calls[0].args)
 	}
 	joined := strings.Join(calls[0].args, " ")
-	if !strings.Contains(joined, `github\.com/eshu-hq/eshu-collector-aws-cloud/`) {
-		t.Fatalf("identity regexp not bound to source repo: %s", joined)
+	if !strings.Contains(joined, `github\.com/eshu-hq/eshu-collector-aws-cloud/\.github/workflows/[^@]+@refs/tags/v1\.0\.0$`) {
+		t.Fatalf("first-party identity regexp not pinned to exact release tag v1.0.0: %s", joined)
 	}
 	if !slices.Contains(calls[1].args, SLSAPredicateType) {
 		t.Fatalf("attestation args missing %s: %v", SLSAPredicateType, calls[1].args)
+	}
+	attestJoined := strings.Join(calls[1].args, " ")
+	if !strings.Contains(attestJoined, `@refs/tags/v1\.0\.0$`) {
+		t.Fatalf("attestation identity regexp not pinned to exact release tag v1.0.0: %s", attestJoined)
 	}
 }

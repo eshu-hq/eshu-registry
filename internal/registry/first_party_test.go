@@ -169,4 +169,83 @@ func TestFirstPartyRestrictionsFailClosed(t *testing.T) {
 			t.Fatalf("unexpected issues: %v", a.Issues)
 		}
 	})
+
+	t.Run("first-party and non-first-party sharing fact kind fail in both sort orders", func(t *testing.T) {
+		fp := firstPartyEntryYAML(
+			"dev.eshu.collector.custom", "custom", "eshu_dp_custom_",
+			"  - kind: dev.eshu.examples.alpha.record\n    schemaVersions: [1.0.0]\n    sourceConfidence: [observed]\n",
+		)
+		// Order 1: dev.eshu.collector.custom (first-party) sorts before dev.eshu.examples.alpha (experimental).
+		a := analyzeFiles(t, map[string]string{
+			"entries/eshu-hq/dev.eshu.collector.custom/1.0.0.yaml": fp,
+			alphaPath: collectorTemplate,
+		})
+		if !hasCode(a, "duplicate_fact_kind") {
+			t.Fatalf("first-party then experimental: issues %v missing duplicate_fact_kind", issueCodes(a))
+		}
+		// Order 2: dev.eshu.examples.alpha (experimental) sorts before dev.eshu.zcollector.custom (first-party).
+		fpLate := firstPartyEntryYAML(
+			"dev.eshu.zcollector.custom", "custom", "eshu_dp_zcustom_",
+			"  - kind: dev.eshu.examples.alpha.record\n    schemaVersions: [1.0.0]\n    sourceConfidence: [observed]\n",
+		)
+		a = analyzeFiles(t, map[string]string{
+			alphaPath: collectorTemplate,
+			"entries/eshu-hq/dev.eshu.zcollector.custom/1.0.0.yaml": fpLate,
+		})
+		if !hasCode(a, "duplicate_fact_kind") {
+			t.Fatalf("experimental then first-party: issues %v missing duplicate_fact_kind", issueCodes(a))
+		}
+	})
+
+	t.Run("non-first-party eshu-hq entry owning eshu_dp_ collides with eshu_dp_grafana_", func(t *testing.T) {
+		expRoot := strings.Replace(collectorTemplate, "metricsPrefix: eshu_dp_alpha_", "metricsPrefix: eshu_dp_", 1)
+		files := map[string]string{
+			alphaPath: expRoot,
+			"entries/eshu-hq/dev.eshu.collector.grafana/1.0.0.yaml": firstPartyEntryYAML(
+				"dev.eshu.collector.grafana", "grafana", "eshu_dp_grafana_",
+				"  - kind: observability.source_instance\n    schemaVersions: [1.0.0]\n    sourceConfidence: [reported]\n",
+			),
+		}
+		a := analyzeFiles(t, files)
+		if !hasCode(a, "metrics_prefix_collision") {
+			t.Fatalf("issues %v missing metrics_prefix_collision", issueCodes(a))
+		}
+	})
+
+	t.Run("non-git first-party entry owning eshu_dp_ collides with eshu_dp_grafana_", func(t *testing.T) {
+		files := map[string]string{
+			"entries/eshu-hq/dev.eshu.collector.other/1.0.0.yaml": firstPartyEntryYAML(
+				"dev.eshu.collector.other", "other", "eshu_dp_",
+				"  - kind: aws_resource\n    schemaVersions: [1.0.0]\n    sourceConfidence: [reported]\n",
+			),
+			"entries/eshu-hq/dev.eshu.collector.grafana/1.0.0.yaml": firstPartyEntryYAML(
+				"dev.eshu.collector.grafana", "grafana", "eshu_dp_grafana_",
+				"  - kind: observability.source_instance\n    schemaVersions: [1.0.0]\n    sourceConfidence: [reported]\n",
+			),
+		}
+		a := analyzeFiles(t, files)
+		if !hasCode(a, "metrics_prefix_collision") {
+			t.Fatalf("issues %v missing metrics_prefix_collision", issueCodes(a))
+		}
+	})
+
+	t.Run("third-party publisher sorting after eshu-hq overlapping eshu_dp_ is rejected", func(t *testing.T) {
+		zeta := strings.NewReplacer(
+			"componentId: dev.eshu.examples.alpha", "componentId: dev.zeta.examples.alpha",
+			"publisher: eshu-hq", "publisher: zeta",
+			"dev.eshu.examples.alpha.record", "dev.zeta.examples.alpha.record",
+			"eshu_dp_alpha_", "eshu_dp_zeta_",
+		).Replace(collectorTemplate)
+		files := map[string]string{
+			"entries/eshu-hq/dev.eshu.collector.git/1.0.0.yaml": firstPartyEntryYAML(
+				"dev.eshu.collector.git", "git", "eshu_dp_",
+				"  - kind: repository\n    schemaVersions: [1.0.0]\n    sourceConfidence: [observed]\n",
+			),
+			"entries/zeta/dev.zeta.examples.alpha/1.0.0.yaml": zeta,
+		}
+		a := analyzeFiles(t, files)
+		if !hasCode(a, "metrics_prefix_collision") {
+			t.Fatalf("issues %v missing metrics_prefix_collision", issueCodes(a))
+		}
+	})
 }
