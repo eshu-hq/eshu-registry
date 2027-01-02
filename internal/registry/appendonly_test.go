@@ -140,3 +140,90 @@ func TestAppendOnlyRejectsBadBase(t *testing.T) {
 		}
 	}
 }
+
+func TestAppendOnlyFirstParentCleanAdditionsAndMerge(t *testing.T) {
+	dir := mergedRepo(t)
+	// Side branch adds a new version and merges cleanly with --no-ff.
+	writeFile(t, dir, "entries/eshu-hq/dev.eshu.examples.alpha/1.1.0.yaml", strings.Replace(collectorTemplate, "version: 1.0.0", "version: 1.1.0", 1))
+	commitAll(t, dir)
+	git(t, dir, "checkout", "-q", "main")
+	git(t, dir, "merge", "--no-ff", "-q", "-m", "merge topic", "topic")
+
+	got, err := CheckAppendOnlyFirstParent(context.Background(), dir)
+	if err != nil {
+		t.Fatalf("CheckAppendOnlyFirstParent: %v", err)
+	}
+	if len(got) != 0 {
+		t.Fatalf("clean first-parent history reported violations: %v", got)
+	}
+}
+
+func TestAppendOnlyFirstParentDetectsLinearViolationsAndNarrowThenWiden(t *testing.T) {
+	dir := t.TempDir()
+	git(t, dir, "init", "-q", "-b", "main")
+	component := strings.Replace(strings.Replace(tombstoneTemplate, "scope: version", "scope: component", 1), "version: 1.0.0\n", "", 1)
+	writeFile(t, dir, alphaPath, collectorTemplate)
+	writeFile(t, dir, tombstonePath, component)
+	writeFile(t, dir, "entries/eshu-hq/dev.eshu.examples.alpha/1.1.0.yaml", strings.Replace(collectorTemplate, "version: 1.0.0", "version: 1.1.0", 1))
+	commitAll(t, dir)
+
+	// Commit 2: modify alpha, delete 1.1.0, and narrow tombstone to version scope.
+	writeFile(t, dir, alphaPath, strings.Replace(collectorTemplate, "status: draft", "status: published", 1))
+	if err := os.Remove(filepath.Join(dir, "entries/eshu-hq/dev.eshu.examples.alpha/1.1.0.yaml")); err != nil {
+		t.Fatal(err)
+	}
+	writeFile(t, dir, tombstonePath, tombstoneTemplate)
+	commitAll(t, dir)
+
+	// Commit 3: widen tombstone back to component scope — the earlier narrowing
+	// in commit 2 must still be caught by CheckAppendOnlyFirstParent.
+	writeFile(t, dir, tombstonePath, component)
+	commitAll(t, dir)
+
+	got, err := CheckAppendOnlyFirstParent(context.Background(), dir)
+	if err != nil {
+		t.Fatalf("CheckAppendOnlyFirstParent: %v", err)
+	}
+	found := map[string]bool{}
+	for _, v := range got {
+		found[v.Path+"="+v.Code] = true
+	}
+	for _, want := range []string{
+		alphaPath + "=history_modified",
+		"entries/eshu-hq/dev.eshu.examples.alpha/1.1.0.yaml=history_deleted",
+		tombstonePath + "=tombstone_scope_narrowed",
+	} {
+		if !found[want] {
+			t.Errorf("missing expected violation %q in %v", want, got)
+		}
+	}
+}
+
+func TestAppendOnlyFirstParentDetectsMergeDeletionUnderLogDiffMergesOff(t *testing.T) {
+	dir := mergedRepo(t)
+	// Configure log.diffMerges=off in the repo config so -m would be suppressed;
+	// --diff-merges=first-parent must still inspect the merge commit.
+	git(t, dir, "config", "log.diffMerges", "off")
+
+	if err := os.Remove(filepath.Join(dir, filepath.FromSlash(alphaPath))); err != nil {
+		t.Fatal(err)
+	}
+	commitAll(t, dir)
+
+	git(t, dir, "checkout", "-q", "main")
+	git(t, dir, "merge", "--no-ff", "-q", "-m", "merge deletion", "topic")
+
+	got, err := CheckAppendOnlyFirstParent(context.Background(), dir)
+	if err != nil {
+		t.Fatalf("CheckAppendOnlyFirstParent: %v", err)
+	}
+	if codes(got)[alphaPath] != "history_deleted" {
+		t.Fatalf("merge deletion under log.diffMerges=off: got %v, want %s=history_deleted", got, alphaPath)
+	}
+}
+
+func TestAppendOnlyFirstParentFailsOnNonRepo(t *testing.T) {
+	if _, err := CheckAppendOnlyFirstParent(context.Background(), t.TempDir()); err == nil {
+		t.Fatal("expected error for non-git directory")
+	}
+}

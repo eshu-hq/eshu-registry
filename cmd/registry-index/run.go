@@ -208,18 +208,33 @@ func runDrift(args []string, stdout io.Writer) error {
 func runAppendOnly(ctx context.Context, args []string, stdout io.Writer) error {
 	f := newFlags("check-append-only")
 	base := f.fs.String("base", "", "git ref of the merged base (for example origin/main)")
+	firstParent := f.fs.Bool("first-parent", false, "scan the entire first-parent commit history of HEAD in a single git log pass")
 	if err := f.fs.Parse(args); err != nil {
 		return err
 	}
-	if *base == "" {
-		return errors.New("--base <git-ref> is required")
+	if *firstParent && *base != "" {
+		return errors.New("--base and --first-parent are mutually exclusive")
 	}
-	violations, err := registry.CheckAppendOnly(ctx, *f.root, *base)
+	if !*firstParent && *base == "" {
+		return errors.New("--base <git-ref> or --first-parent is required")
+	}
+	var (
+		violations []registry.Violation
+		err        error
+		scopeLabel string
+	)
+	if *firstParent {
+		violations, err = registry.CheckAppendOnlyFirstParent(ctx, *f.root)
+		scopeLabel = "first-parent history of HEAD"
+	} else {
+		violations, err = registry.CheckAppendOnly(ctx, *f.root, *base)
+		scopeLabel = "since " + *base
+	}
 	if err != nil {
 		return err
 	}
 	if len(violations) == 0 {
-		fmt.Fprintf(stdout, "append-only: no merged entry or tombstone changed since %s\n", *base)
+		fmt.Fprintf(stdout, "append-only: no merged entry or tombstone changed (%s)\n", scopeLabel)
 		return nil
 	}
 	var b strings.Builder

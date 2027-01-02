@@ -238,8 +238,14 @@ func TestAppendOnlyFlagAlias(t *testing.T) {
 	if code, _, stderr := runCLI(t, "--check-append-only", "-root", dir, "--base", "main"); code != 0 {
 		t.Fatalf("exit %d: %s", code, stderr)
 	}
-	if code, _, _ := runCLI(t, "check-append-only", "-root", dir); code != 1 {
-		t.Fatal("--base is required")
+	if code, stdout, stderr := runCLI(t, "check-append-only", "-root", dir, "--first-parent"); code != 0 || !strings.Contains(stdout, "first-parent history of HEAD") {
+		t.Fatalf("--first-parent exit %d stdout=%q stderr=%q", code, stdout, stderr)
+	}
+	if code, _, stderr := runCLI(t, "check-append-only", "-root", dir, "--base", "main", "--first-parent"); code != 1 || !strings.Contains(stderr, "mutually exclusive") {
+		t.Fatalf("--base + --first-parent exit %d stderr=%q, want exit 1 mutually exclusive", code, stderr)
+	}
+	if code, _, stderr := runCLI(t, "check-append-only", "-root", dir); code != 1 || !strings.Contains(stderr, "--first-parent is required") {
+		t.Fatalf("missing flags exit %d stderr=%q, want exit 1", code, stderr)
 	}
 }
 

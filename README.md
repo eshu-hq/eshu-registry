@@ -171,8 +171,9 @@ a release signs went through the same checks a pull request does.
    `registry-index check`, append-only history verification (on PRs against the
    target branch; on `main` pushes against `github.event.before`, failing closed
    if empty; on `v*` release tags failing closed unless `HEAD` equals the
-   current `origin/main` tip, is a descendant of any prior `v*` tag, and passes
-   `check-append-only` against every first-parent commit since the prior tag),
+   current `origin/main` tip, is a descendant of the highest-sorting prior
+   previous `v[0-9]*` release tag (ordered with `versionsort.suffix=-`), and passes
+   `check-append-only` against every first-parent ancestor commit on `main`),
    compile reproducibility, and the conformance plan.
 2. **signature and provenance**: `verify-provenance` with Cosign, writing the
    provenance records.
