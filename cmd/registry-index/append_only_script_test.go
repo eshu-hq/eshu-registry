@@ -209,6 +209,14 @@ func TestVerifyAppendOnlyScript(t *testing.T) {
 		if err != nil {
 			t.Fatalf("expected valid branch base to pass, got err=%v out=%s", err, out)
 		}
+
+		// Non-required branch fallback paths (empty, all zeros, origin/) skip with notice.
+		for _, baseVal := range []string{"", "0000000000000000000000000000000000000000", "origin/"} {
+			out, err = runScript(t, work, "REF_TYPE=branch", "BASE="+baseVal, "REQUIRE_APPEND_ONLY=false")
+			if err != nil || !strings.Contains(out, "append-only not run") {
+				t.Fatalf("branch fallback BASE=%q: err=%v out=%s", baseVal, err, out)
+			}
+		}
 	})
 }
 
