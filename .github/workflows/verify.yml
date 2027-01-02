@@ -151,7 +151,7 @@ jobs:
           root="$(realpath "$GITHUB_WORKSPACE/source")"
           module="$root"
           if [ -n "$SOURCE_SUBDIR" ]; then
-            module="$(realpath "$root/$SOURCE_SUBDIR" 2>/dev/null || true)"
+            module="$(realpath -e "$root/$SOURCE_SUBDIR" 2>/dev/null || true)"
             case "$module" in
               "$root"/*) ;;
               *)
@@ -207,7 +207,7 @@ jobs:
           root="$(realpath "$GITHUB_WORKSPACE/source")"
           module="$root"
           if [ -n "$SOURCE_SUBDIR" ]; then
-            module="$(realpath "$root/$SOURCE_SUBDIR" 2>/dev/null || true)"
+            module="$(realpath -e "$root/$SOURCE_SUBDIR" 2>/dev/null || true)"
             case "$module" in
               "$root"/*) ;;
               *)
