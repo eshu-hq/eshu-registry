@@ -172,7 +172,7 @@ a release signs went through the same checks a pull request does.
    target branch; on `main` pushes against `github.event.before`, failing closed
    if empty; on `v*` release tags failing closed unless `HEAD` equals the
    current `origin/main` tip, is a descendant of the highest-sorting prior
-   semver `v[0-9]*` tag (with `versionsort.suffix=-`), and passes
+   previous `v[0-9]*` release tag (ordered with `versionsort.suffix=-`), and passes
    `check-append-only` against every first-parent ancestor commit on `main`),
    compile reproducibility, and the conformance plan.
 2. **signature and provenance**: `verify-provenance` with Cosign, writing the
