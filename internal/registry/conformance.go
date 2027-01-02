@@ -62,7 +62,7 @@ func PlanConformance(a Analysis) ConformancePlan {
 	var cells []ConformanceCell
 	for _, entry := range a.Latest() {
 		e := entry.Compiled
-		checks := entry.File.Submission.RegistryChecks
+		checks := entry.File.Submission.Checks
 		base := ConformanceCell{
 			ID:             e.ComponentID,
 			Publisher:      e.Publisher,

@@ -195,7 +195,7 @@ func (r *VerificationResults) proofFor(f EntryFile) (Proof, []Issue) {
 	key := entryKey{e.Publisher, e.ComponentID, e.Version}
 	digest := firstArtifactDigest(e.Artifacts)
 	declared := map[string]bool{}
-	for _, core := range f.Submission.RegistryChecks.CoreTestMatrix {
+	for _, core := range f.Submission.Checks.CoreTestMatrix {
 		declared[core] = true
 	}
 

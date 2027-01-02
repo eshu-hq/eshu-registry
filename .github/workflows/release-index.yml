@@ -35,6 +35,10 @@ jobs:
         with:
           name: verified-index
           path: dist
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: sbom
+          path: dist
       - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
       # Keyless: the certificate in the bundle binds this workflow's identity,
       # so consumers verify the bytes against the bundle and the workflow path.
@@ -61,9 +65,9 @@ jobs:
         run: |
           if [ "$REF_TYPE" = "tag" ]; then
             TAG="$REF_NAME"
-            gh release create "$TAG" --verify-tag --title "Community extension index $TAG" --notes "Signed community extension index compiled from $SHA. Index membership is discovery-only and never a runtime trust grant." dist/community-extension-index.yaml dist/community-extension-index.yaml.sha256 dist/community-extension-index.yaml.sigstore.json
+            gh release create "$TAG" --verify-tag --title "Community extension index $TAG" --notes "Signed community extension index compiled from $SHA. Index membership is discovery-only and never a runtime trust grant." dist/community-extension-index.yaml dist/community-extension-index.yaml.sha256 dist/community-extension-index.yaml.sigstore.json dist/eshu-registry.spdx.json
           else
             TAG="index-latest"
             gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --target "$SHA" --prerelease --title "Community extension index (latest main)" --notes "Rolling signed index built from main."
-            gh release upload "$TAG" --clobber dist/community-extension-index.yaml dist/community-extension-index.yaml.sha256 dist/community-extension-index.yaml.sigstore.json
+            gh release upload "$TAG" --clobber dist/community-extension-index.yaml dist/community-extension-index.yaml.sha256 dist/community-extension-index.yaml.sigstore.json dist/eshu-registry.spdx.json
           fi

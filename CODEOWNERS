@@ -1,0 +1,14 @@
+# Default repository ownership
+* @linuxdynasty
+
+# Published extension records and append-only revocations
+/entries/ @linuxdynasty
+/tombstones/ @linuxdynasty
+
+# Compiler, verifier, and internal registry packages
+/cmd/ @linuxdynasty
+/internal/ @linuxdynasty
+
+# CI, release automation, tooling, and documentation
+/.github/ @linuxdynasty
+/scripts/ @linuxdynasty
