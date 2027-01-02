@@ -1,0 +1,49 @@
+componentId: dev.eshu.collector.document-import
+publisher: eshu-hq
+version: 0.1.0
+lifecycleChannel: first-party
+manifestDigest: sha256:4646925c32934565a3708e0a68b3478277d8e620e2f1e382b68d8e7f807f8a5c
+artifacts:
+- image: ghcr.io/eshu-hq/eshu-collector-document-import@sha256:c3bbcbc28e128983837b985f45004db255b3f636f439c72773ecdd315af0f57c
+compatibleCore: '>=0.1.1 <0.2.0'
+componentType: collector
+collectorKinds:
+- documentation
+emittedFacts:
+- kind: documentation_document
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: documentation_section
+  schemaVersions:
+  - 1.1.0
+  sourceConfidence:
+  - observed
+consumerContracts:
+  reducer:
+    phases:
+    - documentation_materialization
+telemetry:
+  metricsPrefix: eshu_dp_ocr_
+source:
+  repository: https://github.com/eshu-hq/eshu-collector-document-import
+review:
+  pr: https://github.com/eshu-hq/eshu/issues/13818
+provenance:
+  required: true
+  mode: sigstore
+  signature: sigstore:sha256:c3bbcbc28e128983837b985f45004db255b3f636f439c72773ecdd315af0f57c
+conformance:
+  schemaVersion: eshu.extension.conformance.v1
+  status: passed
+  proofUri: https://github.com/eshu-hq/eshu-collector-document-import/tree/v0.1.0
+publication:
+  status: published
+compatibilityBadge:
+  manifestApiVersion: eshu.dev/v1alpha1
+  runtimeProtocol: collector-sdk/v1alpha1
+  adapter: process
+registryChecks:
+  coreTestMatrix:
+  - 0.1.1

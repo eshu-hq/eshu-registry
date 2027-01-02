@@ -1,0 +1,84 @@
+componentId: dev.eshu.collector.vault-live
+publisher: eshu-hq
+version: 0.3.1
+lifecycleChannel: first-party
+manifestDigest: sha256:0debe4f82aca05b4f972960f2d7f6129b218b0facb65f70eae51752fd13b06d8
+artifacts:
+- image: ghcr.io/eshu-hq/eshu-collector-vault-live@sha256:8695b69a15abd0d98c7557664a5b9ce1cc3fde6d25d2a664d775112a2a15b638
+compatibleCore: '>=0.1.1 <0.2.0'
+componentType: collector
+collectorKinds:
+- vault_live
+emittedFacts:
+- kind: vault_auth_mount
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: vault_auth_role
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: vault_acl_policy
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: vault_identity_entity
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: vault_identity_alias
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: vault_identity_group
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: vault_kv_metadata
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: vault_secret_engine_mount
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: secrets_iam_coverage_warning
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+consumerContracts:
+  reducer:
+    phases:
+    - secrets_iam_trust_chain
+telemetry:
+  metricsPrefix: eshu_dp_vault_live_collector_
+source:
+  repository: https://github.com/eshu-hq/eshu-collector-vault-live
+review:
+  pr: https://github.com/eshu-hq/eshu/issues/13818
+provenance:
+  required: true
+  mode: sigstore
+  signature: sigstore:sha256:8695b69a15abd0d98c7557664a5b9ce1cc3fde6d25d2a664d775112a2a15b638
+conformance:
+  schemaVersion: eshu.extension.conformance.v1
+  status: passed
+  proofUri: https://github.com/eshu-hq/eshu-collector-vault-live/tree/v0.3.1
+publication:
+  status: published
+compatibilityBadge:
+  manifestApiVersion: eshu.dev/v1alpha1
+  runtimeProtocol: collector-sdk/v1alpha1
+  adapter: process
+registryChecks:
+  coreTestMatrix:
+  - 0.1.1

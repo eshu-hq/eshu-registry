@@ -37,8 +37,10 @@ const (
 
 // Proof is the verified evidence for one entry, read from CI results.
 type Proof struct {
-	// Provenance covers Cosign signature, eshu.component.* annotations, and
-	// SLSA provenance for every artifact.
+	// Provenance covers Cosign signature (exact release-tag identity for
+	// eshu-hq first-party entries; repo identity plus eshu.component.*
+	// annotations for community entries) and SLSA provenance for every
+	// artifact.
 	Provenance Outcome
 	// Conformance covers every core version in registryChecks.coreTestMatrix.
 	Conformance Outcome
@@ -218,7 +220,7 @@ func (r *VerificationResults) proofFor(f EntryFile) (Proof, []Issue) {
 			switch {
 			case !passed:
 				provenance = OutcomeFailed
-				add("verification_failed", "verification.provenance", "Cosign signature, annotation, or SLSA provenance verification failed")
+				add("verification_failed", "verification.provenance", "Cosign signature or SLSA provenance verification failed")
 			case provenance != OutcomeFailed:
 				provenance = OutcomePassed
 			}

@@ -27,7 +27,7 @@ modes:
   check-drift         compile twice and require identical bytes; with --committed-index, also require
                       that committed index to exist and equal the compiled output
   check-append-only   fail when merged entries or tombstones were modified, deleted, or narrowed
-  verify-provenance   verify Cosign signatures, annotations, and SLSA provenance of published entries
+  verify-provenance   verify Cosign signatures and SLSA provenance of published entries (plus eshu.component.* annotations for community entries)
                       (--results-out writes the provenance verification records)
   conformance-plan    print the conformance matrix for CI as JSON
 
@@ -257,9 +257,13 @@ func runProvenance(ctx context.Context, args []string, stdout io.Writer) error {
 	}
 	entries := analysis.Index().Entries
 	published := 0
+	firstParty := 0
 	for _, e := range entries {
 		if e.Publication.Status == registry.PublicationPublished && !e.Revocation.Revoked {
 			published++
+			if registry.IsFirstParty(e) {
+				firstParty++
+			}
 		}
 	}
 	if published == 0 {
@@ -287,7 +291,15 @@ func runProvenance(ctx context.Context, args []string, stdout io.Writer) error {
 	if verifyErr != nil {
 		return verifyErr
 	}
-	fmt.Fprintf(stdout, "verified signatures, annotations, and SLSA provenance for %d published entr(ies)\n", published)
+	annotated := published - firstParty
+	switch {
+	case firstParty == 0:
+		fmt.Fprintf(stdout, "verified signatures, annotations, and SLSA provenance for %d published entr(ies)\n", published)
+	case annotated == 0:
+		fmt.Fprintf(stdout, "verified release-tag signatures and SLSA provenance for %d first-party published entr(ies)\n", firstParty)
+	default:
+		fmt.Fprintf(stdout, "verified %d published entr(ies) (%d release-tag first-party signature+SLSA; %d annotated signature+SLSA)\n", published, firstParty, annotated)
+	}
 	return nil
 }
 

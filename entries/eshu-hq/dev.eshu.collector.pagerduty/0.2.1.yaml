@@ -1,0 +1,90 @@
+componentId: dev.eshu.collector.pagerduty
+publisher: eshu-hq
+version: 0.2.1
+lifecycleChannel: first-party
+manifestDigest: sha256:17fbda9aeaed5e59b10e9cd36d7f287d086415a3ecf4b2517ab53a59b492aef0
+artifacts:
+- image: ghcr.io/eshu-hq/eshu-collector-pagerduty@sha256:454bdd5172e28dfafb80398ad3f6ba94d31a63f1873c667c2d9bd5b440cd2a35
+compatibleCore: '>=0.1.1 <0.2.0'
+componentType: collector
+collectorKinds:
+- pagerduty
+emittedFacts:
+- kind: incident.record
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: incident.lifecycle_event
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: incident.alert
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: change.record
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: incident_routing.observed_pagerduty_service
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: incident_routing.observed_pagerduty_integration
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: incident_routing.observed_pagerduty_escalation_policy
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: incident_routing.observed_pagerduty_schedule
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: incident_routing.observed_pagerduty_service_dependency
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: incident_routing.coverage_warning
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+consumerContracts:
+  reducer:
+    phases:
+    - incident_repository_correlation
+    - incident_routing_materialization
+telemetry:
+  metricsPrefix: eshu_dp_pagerduty_collector_
+source:
+  repository: https://github.com/eshu-hq/eshu-collector-pagerduty
+review:
+  pr: https://github.com/eshu-hq/eshu/issues/13818
+provenance:
+  required: true
+  mode: sigstore
+  signature: sigstore:sha256:454bdd5172e28dfafb80398ad3f6ba94d31a63f1873c667c2d9bd5b440cd2a35
+conformance:
+  schemaVersion: eshu.extension.conformance.v1
+  status: passed
+  proofUri: https://github.com/eshu-hq/eshu-collector-pagerduty/tree/v0.2.1
+publication:
+  status: published
+compatibilityBadge:
+  manifestApiVersion: eshu.dev/v1alpha1
+  runtimeProtocol: collector-sdk/v1alpha1
+  adapter: process
+registryChecks:
+  coreTestMatrix:
+  - 0.1.1

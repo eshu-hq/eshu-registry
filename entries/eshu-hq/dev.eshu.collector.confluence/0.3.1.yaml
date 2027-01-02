@@ -1,0 +1,59 @@
+componentId: dev.eshu.collector.confluence
+publisher: eshu-hq
+version: 0.3.1
+lifecycleChannel: first-party
+manifestDigest: sha256:1e98b2892fb9cb34ecb249f84bf1a24facb5d9a1bba2368b75801843226df978
+artifacts:
+- image: ghcr.io/eshu-hq/eshu-collector-confluence@sha256:cd7a8e8c64c6b6051d081aa9d8be7efc2b543d3c8a777fd4aa352fd6dc0f9bc1
+compatibleCore: '>=0.1.1 <0.2.0'
+componentType: collector
+collectorKinds:
+- documentation
+emittedFacts:
+- kind: documentation_source
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: documentation_document
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: documentation_section
+  schemaVersions:
+  - 1.1.0
+  sourceConfidence:
+  - observed
+- kind: documentation_link
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+consumerContracts:
+  reducer:
+    phases:
+    - documentation_materialization
+telemetry:
+  metricsPrefix: eshu_dp_confluence_collector_
+source:
+  repository: https://github.com/eshu-hq/eshu-collector-confluence
+review:
+  pr: https://github.com/eshu-hq/eshu/issues/13818
+provenance:
+  required: true
+  mode: sigstore
+  signature: sigstore:sha256:cd7a8e8c64c6b6051d081aa9d8be7efc2b543d3c8a777fd4aa352fd6dc0f9bc1
+conformance:
+  schemaVersion: eshu.extension.conformance.v1
+  status: passed
+  proofUri: https://github.com/eshu-hq/eshu-collector-confluence/tree/v0.3.1
+publication:
+  status: published
+compatibilityBadge:
+  manifestApiVersion: eshu.dev/v1alpha1
+  runtimeProtocol: collector-sdk/v1alpha1
+  adapter: process
+registryChecks:
+  coreTestMatrix:
+  - 0.1.1

@@ -33,6 +33,26 @@ func CertificateIdentityRegexp(sourceRepository string) (string, error) {
 	return "^https://github\\.com/" + regexp.QuoteMeta(slug) + `/\.github/workflows/[^@]+@refs/(tags|heads)/.+$`, nil
 }
 
+// CertificateIdentityRegexpForEntry binds the accepted Sigstore certificate
+// identity for an entry. For eshu-hq first-party entries (which sign with
+// keyless DSSE bundles and SLSA v1 attestations rather than simple-signing -a
+// annotations), the identity is pinned to the exact release tag v<version> so
+// an artifact from another branch or older release cannot pass verification.
+func CertificateIdentityRegexpForEntry(e Entry) (string, error) {
+	if !isFirstParty(e) {
+		return CertificateIdentityRegexp(e.Source.Repository)
+	}
+	slug, err := repoSlug(e.Source.Repository)
+	if err != nil {
+		return "", err
+	}
+	version := strings.TrimSpace(e.Version)
+	if version == "" {
+		return "", fmt.Errorf("first-party entry %q requires non-empty version for release-tag identity pin", e.ComponentID)
+	}
+	return "^https://github\\.com/" + regexp.QuoteMeta(slug) + `/\.github/workflows/[^@]+@refs/tags/v` + regexp.QuoteMeta(version) + `$`, nil
+}
+
 // ExpectedAnnotations returns the eshu.component.* signature annotations core
 // binds for an entry, in the format core's strict mode checks. The payload
 // schema reference annotation is omitted because the index does not carry it.
@@ -88,11 +108,18 @@ func sortedCopy(values []string) []string {
 	return out
 }
 
-// VerifyPublished runs Cosign signature verification (with the entry's
-// eshu.component.* annotations) and SLSA provenance attestation verification
-// for every artifact of every published, non-revoked entry. Draft entries have
-// no released artifact to verify and are skipped; they carry the
-// missing_proof badge instead. It returns one error joining every failure.
+// VerifyPublished runs Cosign signature verification and SLSA provenance
+// attestation verification for every artifact of every published, non-revoked
+// entry. Community entries verify repository OIDC identity plus every
+// eshu.component.* signature annotation; eshu-hq first-party entries verify
+// exact release-tag (@refs/tags/v<version>) OIDC identity on their eshu-hq
+// source repository (with dev.eshu.collector.<name> collectors automatically
+// bound to https://github.com/eshu-hq/eshu-collector-<name>) plus SLSA v1
+// provenance (with non-digest metadata attested by maintainer PR review and CI
+// conformance until collector release workflows emit eshu.component.*
+// annotations). Draft entries have no released artifact to verify and are
+// skipped; they carry the missing_proof badge instead. It returns one error
+// joining every failure.
 func VerifyPublished(ctx context.Context, run CommandRunner, cosign string, entries []Entry) error {
 	_, err := VerifyPublishedRecords(ctx, run, cosign, entries)
 	return err
@@ -117,7 +144,7 @@ func VerifyPublishedRecords(ctx context.Context, run CommandRunner, cosign strin
 			Check:          CheckProvenance,
 			Status:         string(OutcomePassed),
 		}
-		identity, err := CertificateIdentityRegexp(e.Source.Repository)
+		identity, err := CertificateIdentityRegexpForEntry(e)
 		if err != nil {
 			failures = append(failures, fmt.Errorf("%s@%s: %w", e.ComponentID, e.Version, err))
 			record.Status = string(OutcomeFailed)
@@ -138,11 +165,20 @@ func VerifyPublishedRecords(ctx context.Context, run CommandRunner, cosign strin
 func verifyArtifact(ctx context.Context, run CommandRunner, cosign string, e Entry, identity, image string) error {
 	base := []string{"--certificate-identity-regexp", identity, "--certificate-oidc-issuer", GitHubOIDCIssuer, "--check-claims", "--output", "json"}
 	verify := append([]string{"verify"}, base...)
-	for _, annotation := range ExpectedAnnotations(e) {
-		verify = append(verify, "-a", annotation)
+	// First-party collector release workflows sign images with keyless Sigstore
+	// v0.3 DSSE bundles (without simple-signing -a annotations) alongside
+	// GitHub SLSA v1 provenance attestations. Community entries continue to
+	// require every eshu.component.* signature annotation.
+	if !isFirstParty(e) {
+		for _, annotation := range ExpectedAnnotations(e) {
+			verify = append(verify, "-a", annotation)
+		}
 	}
 	verify = append(verify, image)
 	if err := run(ctx, cosign, verify...); err != nil {
+		if isFirstParty(e) {
+			return fmt.Errorf("release-tag signature verification failed for %s: %w", imageDigest(image), err)
+		}
 		return fmt.Errorf("signature or annotation verification failed for %s: %w", imageDigest(image), err)
 	}
 	attest := append([]string{"verify-attestation", "--type", SLSAPredicateType}, base...)

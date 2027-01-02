@@ -1,0 +1,80 @@
+componentId: dev.eshu.collector.cloudflare
+publisher: eshu-hq
+version: 0.1.1
+lifecycleChannel: first-party
+manifestDigest: sha256:e2fe9bd0abe4a897aaa15a0bc7fd0585348e90b3265b818c89429b523f04da83
+artifacts:
+- image: ghcr.io/eshu-hq/eshu-collector-cloudflare@sha256:b4aa36b0de64319af3145beaedefe334a7209410d9d36f3064b7f48c0b6759b5
+compatibleCore: '>=0.1.1 <0.2.0'
+componentType: collector
+collectorKinds:
+- cloudflare
+emittedFacts:
+- kind: cloudflare_zone
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: cloudflare_dns_record
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: cloudflare_waf_ruleset
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: cloudflare_edge_rule
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: cloudflare_zero_trust_tunnel
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: cloudflare_access_app
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: cloudflare_logpush_job
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: cloudflare_collection_warning
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+consumerContracts:
+  reducer:
+    phases:
+    - cloudflare_resource_materialization
+    - dns_record_materialization
+telemetry:
+  metricsPrefix: eshu_dp_cloudflare_
+source:
+  repository: https://github.com/eshu-hq/eshu-collector-cloudflare
+review:
+  pr: https://github.com/eshu-hq/eshu/issues/13818
+provenance:
+  required: true
+  mode: sigstore
+  signature: sigstore:sha256:b4aa36b0de64319af3145beaedefe334a7209410d9d36f3064b7f48c0b6759b5
+conformance:
+  schemaVersion: eshu.extension.conformance.v1
+  status: passed
+  proofUri: https://github.com/eshu-hq/eshu-collector-cloudflare/tree/v0.1.1
+publication:
+  status: published
+compatibilityBadge:
+  manifestApiVersion: eshu.dev/v1alpha1
+  runtimeProtocol: collector-sdk/v1alpha3
+  adapter: process
+registryChecks:
+  coreTestMatrix:
+  - 0.1.1

@@ -1,0 +1,85 @@
+componentId: dev.eshu.collector.jira
+publisher: eshu-hq
+version: 0.3.1
+lifecycleChannel: first-party
+manifestDigest: sha256:77a80c64391909b88f8b4f69335dd04bbfeb7f0b5fcc5f552371b5b097e7e357
+artifacts:
+- image: ghcr.io/eshu-hq/eshu-collector-jira@sha256:5a27c0ac3c7e309a13a9e0a0620551525723d48ff6d8bdc5d82172f5e244ed20
+compatibleCore: '>=0.1.1 <0.2.0'
+componentType: collector
+collectorKinds:
+- jira
+emittedFacts:
+- kind: work_item.record
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: work_item.transition
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: work_item.external_link
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: work_item.project_metadata
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: work_item.issue_type_metadata
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: work_item.status_metadata
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: work_item.workflow_metadata
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: work_item.field_metadata
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: work_item.metadata_warning
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+consumerContracts:
+  reducer:
+    phases:
+    - incident_repository_correlation
+    - work_item_read_model
+telemetry:
+  metricsPrefix: eshu_dp_jira_collector_
+source:
+  repository: https://github.com/eshu-hq/eshu-collector-jira
+review:
+  pr: https://github.com/eshu-hq/eshu/issues/13818
+provenance:
+  required: true
+  mode: sigstore
+  signature: sigstore:sha256:5a27c0ac3c7e309a13a9e0a0620551525723d48ff6d8bdc5d82172f5e244ed20
+conformance:
+  schemaVersion: eshu.extension.conformance.v1
+  status: passed
+  proofUri: https://github.com/eshu-hq/eshu-collector-jira/tree/v0.3.1
+publication:
+  status: published
+compatibilityBadge:
+  manifestApiVersion: eshu.dev/v1alpha1
+  runtimeProtocol: collector-sdk/v1alpha1
+  adapter: process
+registryChecks:
+  coreTestMatrix:
+  - 0.1.1

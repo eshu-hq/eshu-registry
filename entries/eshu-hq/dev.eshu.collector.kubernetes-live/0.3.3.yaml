@@ -1,0 +1,175 @@
+componentId: dev.eshu.collector.kubernetes-live
+publisher: eshu-hq
+version: 0.3.3
+lifecycleChannel: first-party
+manifestDigest: sha256:1f875ff2f78a365b3270ee2f48e70ba6379e80a3917524162644f25f15719607
+artifacts:
+- image: ghcr.io/eshu-hq/eshu-collector-kubernetes-live@sha256:ed9e17d5e8a8f17f798a7563ad86a28d699487eabc9cb9f289ca890734faff01
+compatibleCore: '>=0.1.1 <0.2.0'
+componentType: collector
+collectorKinds:
+- kubernetes_live
+emittedFacts:
+- kind: kubernetes_live.pod_template
+  schemaVersions:
+  - 1.4.0
+  sourceConfidence:
+  - reported
+- kind: kubernetes_live.relationship
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: kubernetes_live.warning
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: kubernetes_live.namespace
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: kubernetes_live.service
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: kubernetes_live.ingress
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: kubernetes_live.node
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: kubernetes_live.persistent_volume_claim
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: kubernetes_live.persistent_volume
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: kubernetes_live.config_map_metadata
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: kubernetes_live.secret_metadata
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: kubernetes_live.network_policy
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: kubernetes_live.hpa
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: kubernetes_live.pdb
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: kubernetes_live.external_secret
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: kubernetes_live.gateway_route
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: kubernetes_live.gitops_application
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: kubernetes_live.platform_resource
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: k8s_service_account
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: k8s_rbac_role
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: k8s_rbac_binding
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: k8s_workload_identity_use
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: k8s_gcp_workload_identity_binding
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: k8s_service_account_token_posture
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: eks_irsa_annotation
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: eks_pod_identity_association
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: secrets_iam_coverage_warning
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+consumerContracts:
+  reducer:
+    phases:
+    - kubernetes_correlation
+    - secrets_iam_trust_chain
+telemetry:
+  metricsPrefix: eshu_dp_kubernetes_live_
+source:
+  repository: https://github.com/eshu-hq/eshu-collector-kubernetes-live
+review:
+  pr: https://github.com/eshu-hq/eshu/issues/13818
+provenance:
+  required: true
+  mode: sigstore
+  signature: sigstore:sha256:ed9e17d5e8a8f17f798a7563ad86a28d699487eabc9cb9f289ca890734faff01
+conformance:
+  schemaVersion: eshu.extension.conformance.v1
+  status: passed
+  proofUri: https://github.com/eshu-hq/eshu-collector-kubernetes-live/tree/v0.3.3
+publication:
+  status: published
+compatibilityBadge:
+  manifestApiVersion: eshu.dev/v1alpha1
+  runtimeProtocol: collector-sdk/v1alpha1
+  adapter: process
+registryChecks:
+  coreTestMatrix:
+  - 0.1.1

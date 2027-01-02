@@ -1,0 +1,92 @@
+componentId: dev.eshu.collector.gcp-cloud
+publisher: eshu-hq
+version: 0.3.1
+lifecycleChannel: first-party
+manifestDigest: sha256:dee418bc9e366cf76ccef0270ada70c6b81cf4f12fb3f260d41d4ea56afa3f80
+artifacts:
+- image: ghcr.io/eshu-hq/eshu-collector-gcp-cloud@sha256:85514a0a194f7bd064f1b891abbc2b96d787cc2c3f69f56d704a41a91139b109
+compatibleCore: '>=0.1.1 <0.2.0'
+componentType: collector
+collectorKinds:
+- gcp
+emittedFacts:
+- kind: gcp_cloud_resource
+  schemaVersions:
+  - 1.1.0
+  sourceConfidence:
+  - reported
+- kind: gcp_cloud_relationship
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: gcp_tag_observation
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: gcp_iam_policy_observation
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: gcp_dns_record
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: gcp_image_reference
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: gcp_iam_principal
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: gcp_iam_trust_policy
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: gcp_iam_permission_policy
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: gcp_collection_warning
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+consumerContracts:
+  reducer:
+    phases:
+    - dns_record_materialization
+    - gcp_iam_binding_read_model
+    - gcp_resource_materialization
+    - secrets_iam_trust_chain
+telemetry:
+  metricsPrefix: eshu_dp_gcp_cloud_
+source:
+  repository: https://github.com/eshu-hq/eshu-collector-gcp-cloud
+review:
+  pr: https://github.com/eshu-hq/eshu/issues/13818
+provenance:
+  required: true
+  mode: sigstore
+  signature: sigstore:sha256:85514a0a194f7bd064f1b891abbc2b96d787cc2c3f69f56d704a41a91139b109
+conformance:
+  schemaVersion: eshu.extension.conformance.v1
+  status: passed
+  proofUri: https://github.com/eshu-hq/eshu-collector-gcp-cloud/tree/v0.3.1
+publication:
+  status: published
+compatibilityBadge:
+  manifestApiVersion: eshu.dev/v1alpha1
+  runtimeProtocol: collector-sdk/v1alpha1
+  adapter: process
+registryChecks:
+  coreTestMatrix:
+  - 0.1.1

@@ -1,0 +1,286 @@
+componentId: dev.eshu.collector.git
+publisher: eshu-hq
+version: 0.3.7
+lifecycleChannel: first-party
+manifestDigest: sha256:fe58f4253ff078b4062962a209fee5867b9b1ab7ad75ebd3bd75a747aeb6f2f7
+artifacts:
+- image: ghcr.io/eshu-hq/eshu-collector-git@sha256:3f7a861b4812af57a65efba784f42e615be8eb74c2e9aa2b8c4641be9c07114e
+compatibleCore: '>=0.1.1 <0.2.0'
+componentType: collector
+collectorKinds:
+- git
+emittedFacts:
+- kind: repository
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: file
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: content
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: content_entity
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: shared_followup
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: code_dataflow_scanned
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: code_dataflow_function
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: code_taint_evidence
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: code_interproc_evidence
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: code_function_summary
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: code_function_source
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: codeowners.ownership
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: submodule.pin
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: runtime_declaration.version
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: ci.workflow_image_evidence
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: terraform_state_candidate
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: terraform_state_warning
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: service_catalog.entity
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: service_catalog.ownership
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: service_catalog.repository_link
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: service_catalog.dependency
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: service_catalog.api_link
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: service_catalog.operational_link
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: service_catalog.scorecard_definition
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: service_catalog.scorecard_result
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: service_catalog.warning
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: documentation_source
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: documentation_document
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: documentation_section
+  schemaVersions:
+  - 1.1.0
+  sourceConfidence:
+  - observed
+- kind: documentation_link
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: documentation_entity_mention
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+  - derived
+- kind: documentation_claim_candidate
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+  - derived
+- kind: documentation_finding
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+  - derived
+- kind: documentation_evidence_packet
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+  - derived
+- kind: observability.source_instance
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: observability.declared_folder
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: observability.declared_dashboard
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: observability.declared_datasource
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: observability.declared_alert_rule
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: observability.declared_scrape_config
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: observability.declared_metric_rule
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: observability.declared_metric_route
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: observability.declared_log_route
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: observability.declared_trace_route
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: observability.applied_resource
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: observability.applied_sync_state
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: observability.coverage_warning
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+consumerContracts:
+  reducer:
+    phases:
+    - ci_cd_run_correlation
+    - code_graph_projection
+    - codeowners_ownership
+    - config_state_drift
+    - documentation_materialization
+    - observability_coverage_correlation
+    - runtime_declaration_projection
+    - service_catalog_correlation
+    - submodule_pin
+telemetry:
+  metricsPrefix: eshu_dp_
+source:
+  repository: https://github.com/eshu-hq/eshu-collector-git
+review:
+  pr: https://github.com/eshu-hq/eshu/issues/13818
+provenance:
+  required: true
+  mode: sigstore
+  signature: sigstore:sha256:3f7a861b4812af57a65efba784f42e615be8eb74c2e9aa2b8c4641be9c07114e
+conformance:
+  schemaVersion: eshu.extension.conformance.v1
+  status: passed
+  proofUri: https://github.com/eshu-hq/eshu-collector-git/tree/v0.3.7
+publication:
+  status: published
+compatibilityBadge:
+  manifestApiVersion: eshu.dev/v1alpha1
+  runtimeProtocol: collector-sdk/v1alpha4
+  adapter: process
+registryChecks:
+  coreTestMatrix:
+  - 0.1.1
