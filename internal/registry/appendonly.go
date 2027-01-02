@@ -60,7 +60,7 @@ func CheckAppendOnly(ctx context.Context, repoDir, baseRef string) ([]Violation,
 func CheckAppendOnlyFirstParent(ctx context.Context, repoDir string) ([]Violation, error) {
 	out, err := gitOutput(
 		ctx, repoDir,
-		"log", "--first-parent", "-m", "--name-status", "--no-renames", "-z",
+		"log", "--first-parent", "--diff-merges=first-parent", "--name-status", "--no-renames", "-z",
 		"--format=COMMIT:%H%x00", "HEAD", "--", entriesDir, tombstonesDir,
 	)
 	if err != nil {
