@@ -59,11 +59,13 @@ if [ "$REF_TYPE" = "tag" ]; then
 
   ensure_binary
 
+  PREV_TAG_SHA=""
   if [ -n "$PREV_TAG" ]; then
     git merge-base --is-ancestor "$PREV_TAG" HEAD || {
       echo "::error::release tag $REF_NAME must be a descendant of prior release tag $PREV_TAG"
       exit 1
     }
+    PREV_TAG_SHA="$(git rev-parse "${PREV_TAG}^{commit}")"
     "$REGISTRY_INDEX_BIN" check-append-only --base "$PREV_TAG"
   fi
 
@@ -71,6 +73,9 @@ if [ "$REF_TYPE" = "tag" ]; then
     ancestors="$(git rev-list --first-parent HEAD^)"
     while IFS= read -r ancestor; do
       [ -n "$ancestor" ] || continue
+      if [ -n "$PREV_TAG_SHA" ] && [ "$ancestor" = "$PREV_TAG_SHA" ]; then
+        continue
+      fi
       "$REGISTRY_INDEX_BIN" check-append-only --base "$ancestor"
     done <<< "$ancestors"
   fi
