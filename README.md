@@ -107,10 +107,11 @@ a release signs went through the same checks a pull request does.
 3. **sbom**: an SPDX JSON bill of materials for the repository.
 4. **signature and provenance**: `verify-provenance` with Cosign.
 5. **conformance matrix**: one cell per published entry and declared core
-   version. Collector and reducer cells run the publisher's own Conformance
-   tests and fail when zero pass. Rule-pack cells run
-   `eshu-conformance correlation-dsl`. Draft entries skip with
-   `draft_unreleased`.
+   version. Collector cells run the publisher's own Conformance tests and fail
+   when zero pass. Rule-pack cells run `eshu-conformance correlation-dsl`.
+   Reducer conformance cells are wired in `verify.yml` but remain reserved and
+   gated until ADR-007 Decision Gate 3 opens, so only collector and rule-pack
+   entries run conformance today. Draft entries skip with `draft_unreleased`.
 6. **compile and verify the index**: merge the records, compile, prove
    reproducibility, and run `eshu-admin component index verify`.
 
