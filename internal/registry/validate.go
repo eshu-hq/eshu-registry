@@ -106,10 +106,14 @@ func (v *entryValidator) validateRequired(e Entry) {
 	if repo := strings.TrimSpace(e.Source.Repository); repo != "" {
 		if u, err := url.Parse(repo); err != nil || u.Scheme != "https" || u.Host == "" {
 			v.add("invalid_source", "source.repository", "source.repository must be an https URL")
-		} else if isFirstParty(e) && strings.HasPrefix(e.ComponentID, "dev.eshu.collector.") {
-			wantRepo := "https://github.com/eshu-hq/eshu-collector-" + strings.TrimPrefix(e.ComponentID, "dev.eshu.collector.")
-			if strings.TrimRight(repo, "/") != wantRepo {
-				v.add("invalid_source", "source.repository", fmt.Sprintf("first-party collector %q must use source.repository %q", e.ComponentID, wantRepo))
+		} else if isFirstParty(e) {
+			if strings.HasPrefix(e.ComponentID, "dev.eshu.collector.") {
+				wantRepo := "https://github.com/eshu-hq/eshu-collector-" + strings.TrimPrefix(e.ComponentID, "dev.eshu.collector.")
+				if strings.TrimRight(repo, "/") != wantRepo {
+					v.add("invalid_source", "source.repository", fmt.Sprintf("first-party collector %q must use source.repository %q", e.ComponentID, wantRepo))
+				}
+			} else if slug, err := repoSlug(repo); err != nil || !strings.HasPrefix(slug, "eshu-hq/") {
+				v.add("invalid_source", "source.repository", fmt.Sprintf("first-party entry %q must use an eshu-hq GitHub source.repository", e.ComponentID))
 			}
 		}
 	}

@@ -295,6 +295,103 @@ func TestFirstPartyRestrictionsFailClosed(t *testing.T) {
 		}
 	})
 
+	t.Run("non-collector first-party entry must still use an eshu-hq repository", func(t *testing.T) {
+		external := strings.Replace(
+			firstPartyEntryYAML(
+				"dev.eshu.tool.custom", "custom", "eshu_dp_custom_",
+				"  - kind: aws_resource\n    schemaVersions: [1.0.0]\n    sourceConfidence: [reported]\n",
+			),
+			"https://github.com/eshu-hq/eshu-collector-custom",
+			"https://github.com/other-org/custom",
+			1,
+		)
+		a := analyzeFiles(t, map[string]string{
+			"entries/eshu-hq/dev.eshu.tool.custom/1.0.0.yaml": external,
+		})
+		if !hasCode(a, "invalid_source") {
+			t.Fatalf("issues %v missing invalid_source for non-eshu-hq first-party repo", issueCodes(a))
+		}
+	})
+
+	t.Run("exact eshu_dp_ collision with first-party git is rejected", func(t *testing.T) {
+		files := map[string]string{
+			"entries/eshu-hq/dev.eshu.collector.git/1.0.0.yaml": firstPartyEntryYAML(
+				"dev.eshu.collector.git", "git", "eshu_dp_",
+				"  - kind: repository\n    schemaVersions: [1.0.0]\n    sourceConfidence: [observed]\n",
+			),
+			"entries/eshu-hq/dev.eshu.collector.other/1.0.0.yaml": firstPartyEntryYAML(
+				"dev.eshu.collector.other", "other", "eshu_dp_",
+				"  - kind: aws_resource\n    schemaVersions: [1.0.0]\n    sourceConfidence: [reported]\n",
+			),
+		}
+		a := analyzeFiles(t, files)
+		if !hasCode(a, "metrics_prefix_collision") {
+			t.Fatalf("issues %v missing metrics_prefix_collision", issueCodes(a))
+		}
+	})
+
+	t.Run("first-party git with non-root overlapping prefix is rejected in both sort orders", func(t *testing.T) {
+		// git sorts BEFORE zgit (exercises other != legacyFirstPartyMetricsRoot).
+		a := analyzeFiles(t, map[string]string{
+			"entries/eshu-hq/dev.eshu.collector.git/1.0.0.yaml": firstPartyEntryYAML(
+				"dev.eshu.collector.git", "git", "eshu_dp_git_",
+				"  - kind: repository\n    schemaVersions: [1.0.0]\n    sourceConfidence: [observed]\n",
+			),
+			"entries/eshu-hq/dev.eshu.collector.zgit/1.0.0.yaml": firstPartyEntryYAML(
+				"dev.eshu.collector.zgit", "zgit", "eshu_dp_git_v2_",
+				"  - kind: aws_resource\n    schemaVersions: [1.0.0]\n    sourceConfidence: [reported]\n",
+			),
+		})
+		if !hasCode(a, "metrics_prefix_collision") {
+			t.Fatalf("git before zgit: issues %v missing metrics_prefix_collision", issueCodes(a))
+		}
+		// agit sorts BEFORE git (exercises prefix != legacyFirstPartyMetricsRoot).
+		a = analyzeFiles(t, map[string]string{
+			"entries/eshu-hq/dev.eshu.collector.agit/1.0.0.yaml": firstPartyEntryYAML(
+				"dev.eshu.collector.agit", "agit", "eshu_dp_git_v2_",
+				"  - kind: aws_resource\n    schemaVersions: [1.0.0]\n    sourceConfidence: [reported]\n",
+			),
+			"entries/eshu-hq/dev.eshu.collector.git/1.0.0.yaml": firstPartyEntryYAML(
+				"dev.eshu.collector.git", "git", "eshu_dp_git_",
+				"  - kind: repository\n    schemaVersions: [1.0.0]\n    sourceConfidence: [observed]\n",
+			),
+		})
+		if !hasCode(a, "metrics_prefix_collision") {
+			t.Fatalf("agit before git: issues %v missing metrics_prefix_collision", issueCodes(a))
+		}
+	})
+
+	t.Run("shorter parent prefix overlapping first-party git eshu_dp_ is rejected in both sort orders", func(t *testing.T) {
+		// git sorts BEFORE zparent (exercises HasPrefix(prefix, legacyFirstPartyMetricsRoot)).
+		a := analyzeFiles(t, map[string]string{
+			"entries/eshu-hq/dev.eshu.collector.git/1.0.0.yaml": firstPartyEntryYAML(
+				"dev.eshu.collector.git", "git", "eshu_dp_",
+				"  - kind: repository\n    schemaVersions: [1.0.0]\n    sourceConfidence: [observed]\n",
+			),
+			"entries/eshu-hq/dev.eshu.collector.zparent/1.0.0.yaml": firstPartyEntryYAML(
+				"dev.eshu.collector.zparent", "zparent", "eshu_",
+				"  - kind: aws_resource\n    schemaVersions: [1.0.0]\n    sourceConfidence: [reported]\n",
+			),
+		})
+		if !hasCode(a, "metrics_prefix_collision") {
+			t.Fatalf("git before zparent: issues %v missing metrics_prefix_collision", issueCodes(a))
+		}
+		// aparent sorts BEFORE git (exercises HasPrefix(other, legacyFirstPartyMetricsRoot)).
+		a = analyzeFiles(t, map[string]string{
+			"entries/eshu-hq/dev.eshu.collector.aparent/1.0.0.yaml": firstPartyEntryYAML(
+				"dev.eshu.collector.aparent", "aparent", "eshu_",
+				"  - kind: aws_resource\n    schemaVersions: [1.0.0]\n    sourceConfidence: [reported]\n",
+			),
+			"entries/eshu-hq/dev.eshu.collector.git/1.0.0.yaml": firstPartyEntryYAML(
+				"dev.eshu.collector.git", "git", "eshu_dp_",
+				"  - kind: repository\n    schemaVersions: [1.0.0]\n    sourceConfidence: [observed]\n",
+			),
+		})
+		if !hasCode(a, "metrics_prefix_collision") {
+			t.Fatalf("aparent before git: issues %v missing metrics_prefix_collision", issueCodes(a))
+		}
+	})
+
 	t.Run("third-party publisher sorting after eshu-hq overlapping eshu_dp_ is rejected", func(t *testing.T) {
 		zeta := strings.NewReplacer(
 			"componentId: dev.eshu.examples.alpha", "componentId: dev.zeta.examples.alpha",

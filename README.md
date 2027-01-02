@@ -107,11 +107,12 @@ that did the verifying:
   for every artifact. Community entries verify repository OIDC identity plus
   every `eshu.component.*` signature annotation. First-party `eshu-hq` entries
   verify keyless Sigstore DSSE signatures and SLSA v1 attestations pinned to
-  the exact release tag (`@refs/tags/v<version>`) of the repository bound to
-  `componentId`; entry metadata beyond the signed image digest and release tag
-  is intentionally governed by `eshu-hq` maintainer PR review and CI
-  conformance until first-party collector release workflows emit
-  `eshu.component.*` annotations.
+  the exact release tag (`@refs/tags/v<version>`) of their `eshu-hq` source
+  repository (with `dev.eshu.collector.<name>` collectors automatically bound
+  to `https://github.com/eshu-hq/eshu-collector-<name>`); entry metadata beyond
+  the signed image digest and release tag is intentionally governed by `eshu-hq`
+  maintainer PR review and CI conformance until first-party collector release
+  workflows emit `eshu.component.*` annotations.
 - Each conformance matrix cell writes a `conformance` record for its
   `coreVersion`. The entry needs a passed record for every core version in
   `registryChecks.coreTestMatrix`.
