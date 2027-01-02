@@ -118,7 +118,7 @@ func runCompile(args []string, stdout io.Writer) error {
 		_, err = stdout.Write(data)
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(*out), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(*out), 0o750); err != nil {
 		return fmt.Errorf("create output directory: %w", err)
 	}
 	if err := os.WriteFile(*out, data, 0o644); err != nil { // #nosec G306 -- the index is a public artifact
@@ -311,7 +311,7 @@ func writeResults(path string, records []registry.VerificationRecord) error {
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(path), 0o750); err != nil {
 		return fmt.Errorf("create results directory: %w", err)
 	}
 	if err := os.WriteFile(path, data, 0o644); err != nil { // #nosec G306 -- verification records are non-secret CI evidence

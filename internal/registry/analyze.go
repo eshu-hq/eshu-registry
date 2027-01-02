@@ -95,7 +95,7 @@ func analyzeEntry(f EntryFile, tombstones []TombstoneFile, collisions []Issue, r
 			RuntimeProtocol:   e.CompatibilityBadge.RuntimeProtocol,
 			Adapter:           e.CompatibilityBadge.Adapter,
 			CompatibleCore:    e.CompatibleCore,
-			CoreTestMatrix:    f.Submission.RegistryChecks.CoreTestMatrix,
+			CoreTestMatrix:    f.Submission.Checks.CoreTestMatrix,
 			Blocked:           blocked,
 			PublicationStatus: e.Publication.Status,
 			SignatureStatus:   fields.SignatureStatus,

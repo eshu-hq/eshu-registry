@@ -164,9 +164,10 @@ type Revocation struct {
 	Reason  string `yaml:"reason,omitempty"`
 }
 
-// RegistryChecks holds registry-only submission inputs. The compiler strips
-// them from the compiled index.
-type RegistryChecks struct {
+// Checks holds registry-only submission inputs. The compiler strips them
+// from the compiled index. The YAML key remains registryChecks so committed
+// entries and the wire schema stay compatible.
+type Checks struct {
 	// CoreTestMatrix lists the core versions the publisher ran conformance
 	// against. Each must satisfy the entry's compatibleCore range.
 	CoreTestMatrix []string `yaml:"coreTestMatrix,omitempty"`
@@ -183,8 +184,8 @@ type ConformanceInputs struct {
 
 // Submission is one entry file exactly as a publisher authored it.
 type Submission struct {
-	Entry          `yaml:",inline"`
-	RegistryChecks RegistryChecks `yaml:"registryChecks,omitempty"`
+	Entry  `yaml:",inline"`
+	Checks Checks `yaml:"registryChecks,omitempty"`
 }
 
 // Tombstone is one append-only revocation record.

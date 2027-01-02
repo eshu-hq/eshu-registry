@@ -168,14 +168,14 @@ func (v *entryValidator) validateCore(s Submission) {
 		return
 	}
 	for field, p := range map[string]string{
-		"registryChecks.conformance.pack":     s.RegistryChecks.Conformance.Pack,
-		"registryChecks.conformance.fixtures": s.RegistryChecks.Conformance.Fixtures,
+		"registryChecks.conformance.pack":     s.Checks.Conformance.Pack,
+		"registryChecks.conformance.fixtures": s.Checks.Conformance.Fixtures,
 	} {
 		if p != "" && !safeRelativePath(p) {
 			v.add("invalid_conformance_input", field, "path must be relative to the source repository root and stay inside it")
 		}
 	}
-	for i, version := range s.RegistryChecks.CoreTestMatrix {
+	for i, version := range s.Checks.CoreTestMatrix {
 		if _, err := CoreRangeSatisfied(e.CompatibleCore, version); err != nil {
 			v.add("invalid_core_range", fmt.Sprintf("registryChecks.coreTestMatrix[%d]", i), err.Error())
 		}
@@ -303,14 +303,14 @@ func (v *entryValidator) validatePublished(s Submission) {
 	if isPendingSignature(e.Provenance.Signature) {
 		v.add("missing_provenance_signature", "provenance.signature", "published entries require signature evidence")
 	}
-	if len(s.RegistryChecks.CoreTestMatrix) == 0 {
+	if len(s.Checks.CoreTestMatrix) == 0 {
 		v.add("missing_test_matrix", "registryChecks.coreTestMatrix", "published entries must declare the core versions conformance ran against")
 	}
 	if _, err := repoSlug(e.Source.Repository); err != nil {
 		v.add("invalid_source", "source.repository", "published entries must name a GitHub source repository (optionally /tree/<ref>/<subdir>) so provenance identity can be bound to it")
 	}
 	if e.ComponentType == ComponentTypeRulePack &&
-		(s.RegistryChecks.Conformance.Pack == "" || s.RegistryChecks.Conformance.Fixtures == "") {
+		(s.Checks.Conformance.Pack == "" || s.Checks.Conformance.Fixtures == "") {
 		v.add("missing_conformance_inputs", "registryChecks.conformance", "published rule-pack entries must locate the pack and its fixtures in the source repository")
 	}
 }
