@@ -212,8 +212,9 @@ func TestFirstPartyRestrictionsFailClosed(t *testing.T) {
 		}
 	})
 
-	t.Run("non-git first-party entry owning eshu_dp_ collides with eshu_dp_grafana_", func(t *testing.T) {
-		files := map[string]string{
+	t.Run("non-git first-party entry owning eshu_dp_ collides with eshu_dp_grafana_ in both sort orders", func(t *testing.T) {
+		// Sorts AFTER grafana (exercises branch 2: cur.ComponentID == legacyGitCollectorID).
+		a := analyzeFiles(t, map[string]string{
 			"entries/eshu-hq/dev.eshu.collector.other/1.0.0.yaml": firstPartyEntryYAML(
 				"dev.eshu.collector.other", "other", "eshu_dp_",
 				"  - kind: aws_resource\n    schemaVersions: [1.0.0]\n    sourceConfidence: [reported]\n",
@@ -222,10 +223,75 @@ func TestFirstPartyRestrictionsFailClosed(t *testing.T) {
 				"dev.eshu.collector.grafana", "grafana", "eshu_dp_grafana_",
 				"  - kind: observability.source_instance\n    schemaVersions: [1.0.0]\n    sourceConfidence: [reported]\n",
 			),
-		}
-		a := analyzeFiles(t, files)
+		})
 		if !hasCode(a, "metrics_prefix_collision") {
-			t.Fatalf("issues %v missing metrics_prefix_collision", issueCodes(a))
+			t.Fatalf("after grafana: issues %v missing metrics_prefix_collision", issueCodes(a))
+		}
+		// Sorts BEFORE grafana (exercises branch 1: owner.componentID == legacyGitCollectorID).
+		a = analyzeFiles(t, map[string]string{
+			"entries/eshu-hq/dev.eshu.collector.aother/1.0.0.yaml": firstPartyEntryYAML(
+				"dev.eshu.collector.aother", "aother", "eshu_dp_",
+				"  - kind: aws_resource\n    schemaVersions: [1.0.0]\n    sourceConfidence: [reported]\n",
+			),
+			"entries/eshu-hq/dev.eshu.collector.grafana/1.0.0.yaml": firstPartyEntryYAML(
+				"dev.eshu.collector.grafana", "grafana", "eshu_dp_grafana_",
+				"  - kind: observability.source_instance\n    schemaVersions: [1.0.0]\n    sourceConfidence: [reported]\n",
+			),
+		})
+		if !hasCode(a, "metrics_prefix_collision") {
+			t.Fatalf("before grafana: issues %v missing metrics_prefix_collision", issueCodes(a))
+		}
+	})
+
+	t.Run("experimental dev.eshu.collector.git owning eshu_dp_ collides in both sort orders", func(t *testing.T) {
+		expGit := strings.Replace(
+			firstPartyEntryYAML(
+				"dev.eshu.collector.git", "git", "eshu_dp_",
+				"  - kind: dev.eshu.git.custom\n    schemaVersions: [1.0.0]\n    sourceConfidence: [observed]\n",
+			),
+			"lifecycleChannel: first-party",
+			"lifecycleChannel: experimental",
+			1,
+		)
+		// Sorts BEFORE grafana (exercises branch 1: owner.firstParty).
+		a := analyzeFiles(t, map[string]string{
+			"entries/eshu-hq/dev.eshu.collector.git/1.0.0.yaml": expGit,
+			"entries/eshu-hq/dev.eshu.collector.grafana/1.0.0.yaml": firstPartyEntryYAML(
+				"dev.eshu.collector.grafana", "grafana", "eshu_dp_grafana_",
+				"  - kind: observability.source_instance\n    schemaVersions: [1.0.0]\n    sourceConfidence: [reported]\n",
+			),
+		})
+		if !hasCode(a, "metrics_prefix_collision") {
+			t.Fatalf("exp git before grafana: issues %v missing metrics_prefix_collision", issueCodes(a))
+		}
+		// Sorts AFTER aaa (exercises branch 2: isFirstParty(cur)).
+		a = analyzeFiles(t, map[string]string{
+			"entries/eshu-hq/dev.eshu.collector.aaa/1.0.0.yaml": firstPartyEntryYAML(
+				"dev.eshu.collector.aaa", "aaa", "eshu_dp_aaa_",
+				"  - kind: aws_resource\n    schemaVersions: [1.0.0]\n    sourceConfidence: [reported]\n",
+			),
+			"entries/eshu-hq/dev.eshu.collector.git/1.0.0.yaml": expGit,
+		})
+		if !hasCode(a, "metrics_prefix_collision") {
+			t.Fatalf("exp git after aaa: issues %v missing metrics_prefix_collision", issueCodes(a))
+		}
+	})
+
+	t.Run("first-party collector source repository must match componentId", func(t *testing.T) {
+		mismatched := strings.Replace(
+			firstPartyEntryYAML(
+				"dev.eshu.collector.aws-cloud", "aws-cloud", "eshu_dp_aws_cloud_",
+				"  - kind: aws_resource\n    schemaVersions: [1.0.0]\n    sourceConfidence: [reported]\n",
+			),
+			"https://github.com/eshu-hq/eshu-collector-aws-cloud",
+			"https://github.com/eshu-hq/eshu-collector-other",
+			1,
+		)
+		a := analyzeFiles(t, map[string]string{
+			"entries/eshu-hq/dev.eshu.collector.aws-cloud/1.0.0.yaml": mismatched,
+		})
+		if !hasCode(a, "invalid_source") {
+			t.Fatalf("issues %v missing invalid_source for mismatched first-party repo", issueCodes(a))
 		}
 	})
 

@@ -27,7 +27,7 @@ modes:
   check-drift         compile twice and require identical bytes; with --committed-index, also require
                       that committed index to exist and equal the compiled output
   check-append-only   fail when merged entries or tombstones were modified, deleted, or narrowed
-  verify-provenance   verify Cosign signatures, annotations, and SLSA provenance of published entries
+  verify-provenance   verify Cosign signatures and SLSA provenance of published entries (plus eshu.component.* annotations for community entries)
                       (--results-out writes the provenance verification records)
   conformance-plan    print the conformance matrix for CI as JSON
 

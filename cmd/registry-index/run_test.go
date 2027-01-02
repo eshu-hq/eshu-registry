@@ -122,8 +122,10 @@ func TestPublishedEntryBecomesInstallableOnlyFromVerificationRecords(t *testing.
 	}
 
 	passing := writeFakeCosign(t, 0)
-	if code, _, stderr := runCLI(t, "verify-provenance", "-root", root, "-cosign", passing, "-results-out", filepath.Join(results, "provenance.json")); code != 0 {
+	if code, stdout, stderr := runCLI(t, "verify-provenance", "-root", root, "-cosign", passing, "-results-out", filepath.Join(results, "provenance.json")); code != 0 {
 		t.Fatalf("verify-provenance exit %d: %s", code, stderr)
+	} else if !strings.Contains(stdout, "verified signatures, annotations, and SLSA provenance for 1 published entr(ies)") {
+		t.Fatalf("annotated verify-provenance stdout = %q", stdout)
 	}
 	if code, stdout, _ := runCLI(t, "compile", "-root", root, "-out", "-", "-verification-results", results); code != 0 || strings.Contains(stdout, "policyResult: installable") {
 		t.Fatalf("provenance alone must not be installable, got exit %d:\n%s", code, stdout)
@@ -260,5 +262,40 @@ func TestPlanAndUnknownMode(t *testing.T) {
 	draftRoot := writeEntry(t, strings.Replace(publishedEntry, "status: published", "status: draft", 1))
 	if code, stdout, _ := runCLI(t, "verify-provenance", "-root", draftRoot); code != 0 || !strings.Contains(stdout, "no published entries") {
 		t.Fatalf("draft-only registry must pass provenance cleanly, got %d %s", code, stdout)
+	}
+}
+
+func TestVerifyProvenanceSummaryBranches(t *testing.T) {
+	passing := writeFakeCosign(t, 0)
+
+	// First-party-only summary branch (using seedRoot's 23 published first-party collectors).
+	if code, stdout, stderr := runCLI(t, "verify-provenance", "-root", seedRoot, "-cosign", passing); code != 0 {
+		t.Fatalf("first-party verify-provenance exit %d: %s", code, stderr)
+	} else if !strings.Contains(stdout, "verified release-tag signatures and SLSA provenance for 23 first-party published entr(ies)") {
+		t.Fatalf("first-party summary stdout = %q", stdout)
+	}
+
+	// Mixed first-party + experimental summary branch.
+	mixedRoot := writeEntry(t, publishedEntry)
+	fpPath := filepath.Join(mixedRoot, "entries/eshu-hq/dev.eshu.collector.aws-cloud/1.0.0.yaml")
+	if err := os.MkdirAll(filepath.Dir(fpPath), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	fpYAML := strings.NewReplacer(
+		"componentId: dev.eshu.examples.alpha", "componentId: dev.eshu.collector.aws-cloud",
+		"lifecycleChannel: experimental", "lifecycleChannel: first-party",
+		"collectorKinds: [alpha]", "collectorKinds: [aws-cloud]",
+		"dev.eshu.examples.alpha.record", "aws_resource",
+		"eshu_dp_alpha_", "eshu_dp_aws_cloud_",
+		"https://github.com/eshu-hq/alpha", "https://github.com/eshu-hq/eshu-collector-aws-cloud",
+		"ghcr.io/eshu-hq/alpha@", "ghcr.io/eshu-hq/eshu-collector-aws-cloud@",
+	).Replace(publishedEntry)
+	if err := os.WriteFile(fpPath, []byte(fpYAML), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if code, stdout, stderr := runCLI(t, "verify-provenance", "-root", mixedRoot, "-cosign", passing); code != 0 {
+		t.Fatalf("mixed verify-provenance exit %d: %s", code, stderr)
+	} else if !strings.Contains(stdout, "verified 2 published entr(ies) (1 release-tag first-party signature+SLSA; 1 annotated signature+SLSA)") {
+		t.Fatalf("mixed summary stdout = %q", stdout)
 	}
 }

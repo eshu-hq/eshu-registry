@@ -6,8 +6,12 @@ in a pull request changes that.
 ## Submit an extension version
 
 1. Publish a digest-pinned, Cosign-signed artifact with SLSA provenance from a
-   GitHub workflow in your source repository. Attach the `eshu.component.*`
-   annotations core expects.
+   GitHub workflow in your source repository. Community entries must attach the
+   `eshu.component.*` annotations core expects; `eshu-hq` `first-party` entries
+   verify exact release-tag (`@refs/tags/v<version>`) keyless signatures and
+   SLSA v1 attestations bound to the component's source repository, with entry
+   metadata governed by maintainer PR review and CI conformance until collector
+   release workflows emit `eshu.component.*` annotations.
 2. Add `entries/<publisher>/<id>/<version>.yaml`. The path, `publisher`,
    `componentId`, and `version` must agree.
 3. Author only the three runtime inputs in `compatibilityBadge`
@@ -15,11 +19,13 @@ in a pull request changes that.
    `installable`, `revocation`, or the derived badge fields; CI derives them
    and rejects disagreeing values.
 4. Put `componentId` under your publisher namespace (`<publisher>.`,
-   `dev.<publisher>.`). Fact kinds must use a vendor reverse-DNS prefix
-   (`<org>.<domain>.<kind>`), must not sit in a core-owned namespace such as
-   `ci.*`, `code.*`, or `vulnerability.*`, and must not collide with another
-   component. Reducer entries are reserved until ADR-007 Decision
-   Gate 3.
+   `dev.<publisher>.`). For community and experimental entries, fact kinds must
+   use a vendor reverse-DNS prefix (`<org>.<domain>.<kind>`), must not sit in a
+   core-owned namespace such as `ci.*`, `code.*`, or `vulnerability.*`, and
+   must not collide with another component (`publisher: eshu-hq` on
+   `lifecycleChannel: first-party` is the sole exception for declaring and
+   sharing core-owned fact kinds). Reducer entries are reserved until ADR-007
+   Decision Gate 3.
 5. For a published entry, declare `registryChecks.coreTestMatrix` with the core
    versions you ran conformance against. Each must satisfy `compatibleCore`.
    Rule packs also declare `registryChecks.conformance.pack` and `fixtures`,

@@ -108,11 +108,16 @@ func sortedCopy(values []string) []string {
 	return out
 }
 
-// VerifyPublished runs Cosign signature verification (with the entry's
-// eshu.component.* annotations) and SLSA provenance attestation verification
-// for every artifact of every published, non-revoked entry. Draft entries have
-// no released artifact to verify and are skipped; they carry the
-// missing_proof badge instead. It returns one error joining every failure.
+// VerifyPublished runs Cosign signature verification and SLSA provenance
+// attestation verification for every artifact of every published, non-revoked
+// entry. Community entries verify repository OIDC identity plus every
+// eshu.component.* signature annotation; eshu-hq first-party entries verify
+// exact release-tag (@refs/tags/v<version>) OIDC identity bound to the
+// componentId's source repository plus SLSA v1 provenance (with non-digest
+// metadata attested by maintainer PR review and CI conformance until collector
+// release workflows emit eshu.component.* annotations). Draft entries have no
+// released artifact to verify and are skipped; they carry the missing_proof
+// badge instead. It returns one error joining every failure.
 func VerifyPublished(ctx context.Context, run CommandRunner, cosign string, entries []Entry) error {
 	_, err := VerifyPublishedRecords(ctx, run, cosign, entries)
 	return err
