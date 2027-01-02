@@ -140,3 +140,36 @@ func TestVerifyPublishedRecordsReportsPerEntryOutcome(t *testing.T) {
 		t.Fatalf("records = %+v, err = %v; want a failed record and an error", records, err)
 	}
 }
+
+func TestVerifyPublishedFirstPartyVerifiesKeylessSignatureAndSLSAWithoutAnnotations(t *testing.T) {
+	entry := firstPartyEntryYAML(
+		"dev.eshu.collector.aws-cloud",
+		"aws-cloud",
+		"eshu_dp_aws_cloud_",
+		"  - kind: aws_resource\n    schemaVersions: [1.0.0]\n    sourceConfidence: [reported]\n",
+	)
+	a := analyzeFiles(t, map[string]string{
+		"entries/eshu-hq/dev.eshu.collector.aws-cloud/1.0.0.yaml": entry,
+	})
+	var calls []recorded
+	run := func(_ context.Context, name string, args ...string) error {
+		calls = append(calls, recorded{name, args})
+		return nil
+	}
+	if err := VerifyPublished(context.Background(), run, "cosign", a.Index().Entries); err != nil {
+		t.Fatal(err)
+	}
+	if len(calls) != 2 || calls[0].args[0] != "verify" || calls[1].args[0] != "verify-attestation" {
+		t.Fatalf("calls = %+v, want verify then verify-attestation", calls)
+	}
+	if slices.Contains(calls[0].args, "-a") {
+		t.Fatalf("first-party verify must not require legacy -a annotations: %v", calls[0].args)
+	}
+	joined := strings.Join(calls[0].args, " ")
+	if !strings.Contains(joined, `github\.com/eshu-hq/eshu-collector-aws-cloud/`) {
+		t.Fatalf("identity regexp not bound to source repo: %s", joined)
+	}
+	if !slices.Contains(calls[1].args, SLSAPredicateType) {
+		t.Fatalf("attestation args missing %s: %v", SLSAPredicateType, calls[1].args)
+	}
+}

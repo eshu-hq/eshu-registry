@@ -1,0 +1,59 @@
+componentId: dev.eshu.collector.security-alerts
+publisher: eshu-hq
+version: 0.3.1
+lifecycleChannel: first-party
+manifestDigest: sha256:d6d2d6e946d0932e2aa753f27666091b22ce5fba76dfe262a6b1c0dae19004c3
+artifacts:
+- image: ghcr.io/eshu-hq/eshu-collector-security-alerts@sha256:cb4726bc50851911fbc303df716bda0c3ee7c811ae02caa0cfc07eb56367f023
+compatibleCore: '>=0.1.1 <0.2.0'
+componentType: collector
+collectorKinds:
+- security_alert
+emittedFacts:
+- kind: security_alert.repository_alert
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: security_alert.code_scanning_alert
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: security_alert.secret_scanning_alert
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: security_alert.scanning_coverage
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+consumerContracts:
+  reducer:
+    phases:
+    - security_alert_reconciliation
+telemetry:
+  metricsPrefix: eshu_dp_security_alert_
+source:
+  repository: https://github.com/eshu-hq/eshu-collector-security-alerts
+review:
+  pr: https://github.com/eshu-hq/eshu/issues/13818
+provenance:
+  required: true
+  mode: sigstore
+  signature: sigstore:sha256:cb4726bc50851911fbc303df716bda0c3ee7c811ae02caa0cfc07eb56367f023
+conformance:
+  schemaVersion: eshu.extension.conformance.v1
+  status: passed
+  proofUri: https://github.com/eshu-hq/eshu-collector-security-alerts/tree/v0.3.1
+publication:
+  status: published
+compatibilityBadge:
+  manifestApiVersion: eshu.dev/v1alpha1
+  runtimeProtocol: collector-sdk/v1alpha1
+  adapter: process
+registryChecks:
+  coreTestMatrix:
+  - 0.1.1

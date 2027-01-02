@@ -1,0 +1,59 @@
+componentId: dev.eshu.collector.tempo
+publisher: eshu-hq
+version: 0.2.1
+lifecycleChannel: first-party
+manifestDigest: sha256:99217b40d8d8b87ede3a98d00384f900f72eeda4cc1737f4c7ddabdb942db59d
+artifacts:
+- image: ghcr.io/eshu-hq/eshu-collector-tempo@sha256:67abc45b17c7e77edd0f74dc37c415b1ae2b35db69daef86e3f6deff51a55148
+compatibleCore: '>=0.1.1 <0.2.0'
+componentType: collector
+collectorKinds:
+- tempo
+emittedFacts:
+- kind: observability.source_instance
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: observability.observed_trace_signal
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: observability.coverage_warning
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: observability.service_graph_edge
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+consumerContracts:
+  reducer:
+    phases:
+    - observability_coverage_correlation
+telemetry:
+  metricsPrefix: eshu_dp_tempo_
+source:
+  repository: https://github.com/eshu-hq/eshu-collector-tempo
+review:
+  pr: https://github.com/eshu-hq/eshu/issues/13818
+provenance:
+  required: true
+  mode: sigstore
+  signature: sigstore:sha256:67abc45b17c7e77edd0f74dc37c415b1ae2b35db69daef86e3f6deff51a55148
+conformance:
+  schemaVersion: eshu.extension.conformance.v1
+  status: passed
+  proofUri: https://github.com/eshu-hq/eshu-collector-tempo/tree/v0.2.1
+publication:
+  status: published
+compatibilityBadge:
+  manifestApiVersion: eshu.dev/v1alpha1
+  runtimeProtocol: collector-sdk/v1alpha1
+  adapter: process
+registryChecks:
+  coreTestMatrix:
+  - 0.1.1

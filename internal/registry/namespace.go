@@ -9,9 +9,9 @@ import "strings"
 // mirror the dotted roots in core's fact kind registry; the shipped
 // `eshu-admin component index verify` rejects the exact core kinds and stays
 // the authoritative gate, while this list lets registry CI reject the whole
-// namespace earlier. Core kinds are also produced by first-party collectors
-// under a core-issued grant, and the registry carries no such grant, so a
-// community entry can never claim these roots.
+// namespace earlier. First-party entries published by eshu-hq on the
+// first-party channel may declare core-owned kinds; community entries can
+// never claim these roots.
 var coreFactNamespaces = map[string]bool{
 	"attestation": true, "aws": true, "change": true, "ci": true, "cloud": true,
 	"code": true, "codeowners": true, "finding": true, "git": true, "iac": true,

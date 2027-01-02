@@ -1,0 +1,172 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2027 eshu-hq
+
+package registry
+
+import (
+	"strings"
+	"testing"
+)
+
+func firstPartyEntryYAML(id, kind, metricsPrefix, factsYAML string) string {
+	return `componentId: ` + id + `
+publisher: eshu-hq
+version: 1.0.0
+lifecycleChannel: first-party
+manifestDigest: sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+artifacts:
+  - image: ghcr.io/eshu-hq/` + kind + `@sha256:abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789
+compatibleCore: ">=0.1.1 <0.2.0"
+componentType: collector
+collectorKinds: [` + kind + `]
+emittedFacts:
+` + factsYAML + `consumerContracts:
+  reducer:
+    phases: [cloud_materialization]
+telemetry:
+  metricsPrefix: ` + metricsPrefix + `
+source:
+  repository: https://github.com/eshu-hq/eshu-collector-` + kind + `
+review:
+  pr: https://github.com/eshu-hq/eshu/issues/13818
+provenance:
+  required: true
+  mode: sigstore
+  signature: sigstore:sha256:abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789
+conformance:
+  schemaVersion: eshu.extension.conformance.v1
+  status: passed
+  proofUri: https://github.com/eshu-hq/eshu-collector-` + kind + `/tree/v1.0.0
+publication:
+  status: published
+compatibilityBadge:
+  manifestApiVersion: eshu.dev/v1alpha1
+  runtimeProtocol: collector-sdk/v1alpha1
+  adapter: process
+registryChecks:
+  coreTestMatrix: [0.1.1]
+`
+}
+
+func TestFirstPartyCollectorsAllowCoreAndSharedFactKindsAndLegacyRootPrefix(t *testing.T) {
+	files := map[string]string{
+		"entries/eshu-hq/dev.eshu.collector.git/1.0.0.yaml": firstPartyEntryYAML(
+			"dev.eshu.collector.git",
+			"git",
+			"eshu_dp_",
+			"  - kind: repository\n    schemaVersions: [1.0.0]\n    sourceConfidence: [observed]\n  - kind: observability.source_instance\n    schemaVersions: [1.0.0]\n    sourceConfidence: [reported]\n",
+		),
+		"entries/eshu-hq/dev.eshu.collector.grafana/1.0.0.yaml": firstPartyEntryYAML(
+			"dev.eshu.collector.grafana",
+			"grafana",
+			"eshu_dp_grafana_",
+			"  - kind: observability.source_instance\n    schemaVersions: [1.0.0]\n    sourceConfidence: [reported]\n",
+		),
+	}
+	a := analyzeFiles(t, files)
+	if len(a.Issues) != 0 {
+		t.Fatalf("unexpected issues for first-party collectors: %v", a.Issues)
+	}
+}
+
+func TestFirstPartyRestrictionsFailClosed(t *testing.T) {
+	t.Run("non-eshu-hq publisher cannot use first-party channel", func(t *testing.T) {
+		entry := strings.Replace(
+			firstPartyEntryYAML("dev.acme.collector.aws", "aws", "acme_aws_", "  - kind: aws_resource\n    schemaVersions: [1.0.0]\n    sourceConfidence: [reported]\n"),
+			"publisher: eshu-hq",
+			"publisher: acme",
+			1,
+		)
+		a := analyzeFiles(t, map[string]string{
+			"entries/acme/dev.acme.collector.aws/1.0.0.yaml": entry,
+		})
+		if !hasCode(a, "unsupported_channel") {
+			t.Fatalf("issues %v missing unsupported_channel", issueCodes(a))
+		}
+		if !hasCode(a, "unsupported_fact_kind") {
+			t.Fatalf("issues %v missing unsupported_fact_kind", issueCodes(a))
+		}
+	})
+
+	t.Run("first-party entry cannot duplicate fact kind within itself", func(t *testing.T) {
+		entry := firstPartyEntryYAML(
+			"dev.eshu.collector.aws-cloud",
+			"aws",
+			"eshu_dp_aws_",
+			"  - kind: aws_resource\n    schemaVersions: [1.0.0]\n    sourceConfidence: [reported]\n  - kind: aws_resource\n    schemaVersions: [1.0.0]\n    sourceConfidence: [reported]\n",
+		)
+		a := analyzeFiles(t, map[string]string{
+			"entries/eshu-hq/dev.eshu.collector.aws-cloud/1.0.0.yaml": entry,
+		})
+		if !hasCode(a, "duplicate_fact_kind") {
+			t.Fatalf("issues %v missing duplicate_fact_kind", issueCodes(a))
+		}
+	})
+
+	t.Run("exact metricsPrefix collision between first-party collectors is still rejected", func(t *testing.T) {
+		files := map[string]string{
+			"entries/eshu-hq/dev.eshu.collector.one/1.0.0.yaml": firstPartyEntryYAML(
+				"dev.eshu.collector.one", "one", "eshu_dp_same_",
+				"  - kind: aws_resource\n    schemaVersions: [1.0.0]\n    sourceConfidence: [reported]\n",
+			),
+			"entries/eshu-hq/dev.eshu.collector.two/1.0.0.yaml": firstPartyEntryYAML(
+				"dev.eshu.collector.two", "two", "eshu_dp_same_",
+				"  - kind: aws_relationship\n    schemaVersions: [1.0.0]\n    sourceConfidence: [reported]\n",
+			),
+		}
+		a := analyzeFiles(t, files)
+		if !hasCode(a, "metrics_prefix_collision") {
+			t.Fatalf("issues %v missing metrics_prefix_collision", issueCodes(a))
+		}
+	})
+
+	t.Run("third-party entry overlapping first-party root prefix is rejected", func(t *testing.T) {
+		acme := strings.NewReplacer(
+			"componentId: dev.eshu.examples.alpha", "componentId: dev.acme.examples.alpha",
+			"publisher: eshu-hq", "publisher: acme",
+			"dev.eshu.examples.alpha.record", "dev.acme.examples.alpha.record",
+		).Replace(collectorTemplate)
+		files := map[string]string{
+			"entries/eshu-hq/dev.eshu.collector.git/1.0.0.yaml": firstPartyEntryYAML(
+				"dev.eshu.collector.git", "git", "eshu_dp_",
+				"  - kind: repository\n    schemaVersions: [1.0.0]\n    sourceConfidence: [observed]\n",
+			),
+			"entries/acme/dev.acme.examples.alpha/1.0.0.yaml": acme,
+		}
+		a := analyzeFiles(t, files)
+		if !hasCode(a, "metrics_prefix_collision") {
+			t.Fatalf("issues %v missing metrics_prefix_collision", issueCodes(a))
+		}
+	})
+
+	t.Run("non-root overlapping metricsPrefix between eshu-hq components is rejected", func(t *testing.T) {
+		files := map[string]string{
+			"entries/eshu-hq/dev.eshu.collector.aws/1.0.0.yaml": firstPartyEntryYAML(
+				"dev.eshu.collector.aws", "aws", "eshu_dp_aws_",
+				"  - kind: aws_resource\n    schemaVersions: [1.0.0]\n    sourceConfidence: [reported]\n",
+			),
+			"entries/eshu-hq/dev.eshu.collector.aws-cloud/1.0.0.yaml": firstPartyEntryYAML(
+				"dev.eshu.collector.aws-cloud", "aws-cloud", "eshu_dp_aws_cloud_",
+				"  - kind: aws_relationship\n    schemaVersions: [1.0.0]\n    sourceConfidence: [reported]\n",
+			),
+		}
+		a := analyzeFiles(t, files)
+		if !hasCode(a, "metrics_prefix_collision") {
+			t.Fatalf("issues %v missing metrics_prefix_collision", issueCodes(a))
+		}
+	})
+
+	t.Run("eshu-hq entry with eshu_dp_ sub-prefix coexists with first-party git root prefix", func(t *testing.T) {
+		files := map[string]string{
+			"entries/eshu-hq/dev.eshu.collector.git/1.0.0.yaml": firstPartyEntryYAML(
+				"dev.eshu.collector.git", "git", "eshu_dp_",
+				"  - kind: repository\n    schemaVersions: [1.0.0]\n    sourceConfidence: [observed]\n",
+			),
+			alphaPath: collectorTemplate,
+		}
+		a := analyzeFiles(t, files)
+		if len(a.Issues) != 0 {
+			t.Fatalf("unexpected issues: %v", a.Issues)
+		}
+	})
+}

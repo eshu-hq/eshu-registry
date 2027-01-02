@@ -140,20 +140,52 @@ func overrideIssues(f EntryFile, badge Badge) []Issue {
 	return issues
 }
 
+const legacyFirstPartyMetricsRoot = "eshu_dp_"
+
+type kindClaim struct {
+	componentID string
+	firstParty  bool
+}
+
+type prefixClaim struct {
+	componentID string
+	publisher   string
+	firstParty  bool
+}
+
+// allowedFirstPartyRootPrefix reports whether two distinct eshu-hq entries
+// share only the legacy first-party data-plane root prefix ("eshu_dp_", owned
+// by eshu-collector-git) as a parent of another eshu-hq component's
+// "eshu_dp_<component>_" prefix. Exact prefix matches and any cross-publisher
+// or non-root overlaps remain collisions.
+func allowedFirstPartyRootPrefix(prefix string, cur Entry, other string, owner prefixClaim) bool {
+	if prefix == other || cur.Publisher != "eshu-hq" || owner.publisher != "eshu-hq" {
+		return false
+	}
+	if other == legacyFirstPartyMetricsRoot && owner.firstParty && strings.HasPrefix(prefix, legacyFirstPartyMetricsRoot) {
+		return true
+	}
+	if prefix == legacyFirstPartyMetricsRoot && isFirstParty(cur) && strings.HasPrefix(other, legacyFirstPartyMetricsRoot) {
+		return true
+	}
+	return false
+}
+
 // checkCollisions runs the whole-registry checks that no single file can see:
 // a component ID owned by two publishers, a fact kind claimed by two
 // components, and overlapping telemetry prefixes. Files arrive sorted, so the
 // later claimant is always the one reported. Results are keyed by file path.
 func checkCollisions(files []EntryFile) map[string][]Issue {
 	idOwner := map[string]string{}
-	kindOwner := map[string]string{}
-	prefixOwner := map[string]string{}
+	kindOwner := map[string]kindClaim{}
+	prefixOwner := map[string]prefixClaim{}
 	out := map[string][]Issue{}
 	add := func(code, path, field, msg string) {
 		out[path] = append(out[path], Issue{Code: code, Path: path, Field: field, Message: msg})
 	}
 	for _, f := range files {
 		e := f.Submission.Entry
+		fp := isFirstParty(e)
 		if owner, ok := idOwner[e.ComponentID]; !ok {
 			idOwner[e.ComponentID] = e.Publisher
 		} else if owner != e.Publisher {
@@ -161,9 +193,9 @@ func checkCollisions(files []EntryFile) map[string][]Issue {
 		}
 		for j, fact := range e.EmittedFacts {
 			if owner, ok := kindOwner[fact.Kind]; !ok {
-				kindOwner[fact.Kind] = e.ComponentID
-			} else if owner != e.ComponentID {
-				add("duplicate_fact_kind", f.Path, fmt.Sprintf("emittedFacts[%d].kind", j), fmt.Sprintf("fact kind is already claimed by %q", owner))
+				kindOwner[fact.Kind] = kindClaim{componentID: e.ComponentID, firstParty: fp}
+			} else if owner.componentID != e.ComponentID && (!owner.firstParty || !fp) {
+				add("duplicate_fact_kind", f.Path, fmt.Sprintf("emittedFacts[%d].kind", j), fmt.Sprintf("fact kind is already claimed by %q", owner.componentID))
 			}
 		}
 		prefix := strings.TrimSpace(e.Telemetry.MetricsPrefix)
@@ -171,12 +203,14 @@ func checkCollisions(files []EntryFile) map[string][]Issue {
 			continue
 		}
 		for other, owner := range prefixOwner {
-			if owner != e.ComponentID && (strings.HasPrefix(prefix, other) || strings.HasPrefix(other, prefix)) {
-				add("metrics_prefix_collision", f.Path, "telemetry.metricsPrefix", fmt.Sprintf("metrics prefix overlaps %q owned by %q", other, owner))
+			if owner.componentID != e.ComponentID && (strings.HasPrefix(prefix, other) || strings.HasPrefix(other, prefix)) {
+				if !allowedFirstPartyRootPrefix(prefix, e, other, owner) {
+					add("metrics_prefix_collision", f.Path, "telemetry.metricsPrefix", fmt.Sprintf("metrics prefix overlaps %q owned by %q", other, owner.componentID))
+				}
 			}
 		}
 		if _, ok := prefixOwner[prefix]; !ok {
-			prefixOwner[prefix] = e.ComponentID
+			prefixOwner[prefix] = prefixClaim{componentID: e.ComponentID, publisher: e.Publisher, firstParty: fp}
 		}
 	}
 	return out

@@ -1,0 +1,84 @@
+componentId: dev.eshu.collector.cicd-run
+publisher: eshu-hq
+version: 0.2.1
+lifecycleChannel: first-party
+manifestDigest: sha256:d37b11617c44012246f31191b8fe2c1470a4da947d912d37bdc4b6d99917c2a5
+artifacts:
+- image: ghcr.io/eshu-hq/eshu-collector-cicd-run@sha256:735bb4bdaffcdd2bab0292b5d86584c7ee032a6414f27809d3b316dafa1491c1
+compatibleCore: '>=0.1.1 <0.2.0'
+componentType: collector
+collectorKinds:
+- ci_cd_run
+emittedFacts:
+- kind: ci.pipeline_definition
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: ci.run
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: ci.job
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: ci.step
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: ci.artifact
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: ci.trigger_edge
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: ci.environment_observation
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: ci.deployment_event
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: ci.warning
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+consumerContracts:
+  reducer:
+    phases:
+    - ci_cd_run_correlation
+telemetry:
+  metricsPrefix: eshu_dp_ci_cd_run_
+source:
+  repository: https://github.com/eshu-hq/eshu-collector-cicd-run
+review:
+  pr: https://github.com/eshu-hq/eshu/issues/13818
+provenance:
+  required: true
+  mode: sigstore
+  signature: sigstore:sha256:735bb4bdaffcdd2bab0292b5d86584c7ee032a6414f27809d3b316dafa1491c1
+conformance:
+  schemaVersion: eshu.extension.conformance.v1
+  status: passed
+  proofUri: https://github.com/eshu-hq/eshu-collector-cicd-run/tree/v0.2.1
+publication:
+  status: published
+compatibilityBadge:
+  manifestApiVersion: eshu.dev/v1alpha1
+  runtimeProtocol: collector-sdk/v1alpha1
+  adapter: process
+registryChecks:
+  coreTestMatrix:
+  - 0.1.1

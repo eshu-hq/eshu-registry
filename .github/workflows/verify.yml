@@ -25,7 +25,7 @@ env:
   # Core revision that provides eshu-admin. Bump together with the
   # compatibleCore ranges the registry accepts. Conformance cells check out the
   # core version each entry declares in registryChecks.coreTestMatrix instead.
-  ESHU_CORE_REF: 8d61283bba3060042fd2ee540e35c83af6cb9950
+  ESHU_CORE_REF: 3ae6b71ec1db009dd1f5e9b01093d518bf9580eb
 
 jobs:
   registry:

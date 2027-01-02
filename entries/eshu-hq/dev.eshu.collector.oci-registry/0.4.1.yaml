@@ -1,0 +1,74 @@
+componentId: dev.eshu.collector.oci-registry
+publisher: eshu-hq
+version: 0.4.1
+lifecycleChannel: first-party
+manifestDigest: sha256:26873ea5494a709c6b5ae760b937cbe2d84be06bea6fe141151c9756f448e0ef
+artifacts:
+- image: ghcr.io/eshu-hq/eshu-collector-oci-registry@sha256:1f88fc0d44ac680b576d7fe648567732a9389f47c6b390e508d7ababf19218ee
+compatibleCore: '>=0.1.1 <0.2.0'
+componentType: collector
+collectorKinds:
+- oci_registry
+emittedFacts:
+- kind: oci_registry.repository
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: oci_registry.image_tag_observation
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: oci_registry.image_manifest
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: oci_registry.image_index
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: oci_registry.image_descriptor
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: oci_registry.image_referrer
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: oci_registry.warning
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+consumerContracts:
+  reducer:
+    phases:
+    - container_image_identity
+telemetry:
+  metricsPrefix: eshu_dp_oci_registry_collector_
+source:
+  repository: https://github.com/eshu-hq/eshu-collector-oci-registry
+review:
+  pr: https://github.com/eshu-hq/eshu/issues/13818
+provenance:
+  required: true
+  mode: sigstore
+  signature: sigstore:sha256:1f88fc0d44ac680b576d7fe648567732a9389f47c6b390e508d7ababf19218ee
+conformance:
+  schemaVersion: eshu.extension.conformance.v1
+  status: passed
+  proofUri: https://github.com/eshu-hq/eshu-collector-oci-registry/tree/v0.4.1
+publication:
+  status: published
+compatibilityBadge:
+  manifestApiVersion: eshu.dev/v1alpha1
+  runtimeProtocol: collector-sdk/v1alpha1
+  adapter: process
+registryChecks:
+  coreTestMatrix:
+  - 0.1.1

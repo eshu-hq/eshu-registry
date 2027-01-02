@@ -1,0 +1,64 @@
+componentId: dev.eshu.collector.loki
+publisher: eshu-hq
+version: 0.2.1
+lifecycleChannel: first-party
+manifestDigest: sha256:0e33d575dccd9cf2af006a9b3795c5d49fc6e4edae1f7efd6399784c377c5b65
+artifacts:
+- image: ghcr.io/eshu-hq/eshu-collector-loki@sha256:8d7789104d7ae1fd8368437a2cf015318950358c496fc7702d3a92e5fc50e84e
+compatibleCore: '>=0.1.1 <0.2.0'
+componentType: collector
+collectorKinds:
+- loki
+emittedFacts:
+- kind: observability.source_instance
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: observability.observed_log_signal
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: observability.observed_rule
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: observability.active_alert
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: observability.coverage_warning
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+consumerContracts:
+  reducer:
+    phases:
+    - observability_coverage_correlation
+telemetry:
+  metricsPrefix: eshu_dp_loki_
+source:
+  repository: https://github.com/eshu-hq/eshu-collector-loki
+review:
+  pr: https://github.com/eshu-hq/eshu/issues/13818
+provenance:
+  required: true
+  mode: sigstore
+  signature: sigstore:sha256:8d7789104d7ae1fd8368437a2cf015318950358c496fc7702d3a92e5fc50e84e
+conformance:
+  schemaVersion: eshu.extension.conformance.v1
+  status: passed
+  proofUri: https://github.com/eshu-hq/eshu-collector-loki/tree/v0.2.1
+publication:
+  status: published
+compatibilityBadge:
+  manifestApiVersion: eshu.dev/v1alpha1
+  runtimeProtocol: collector-sdk/v1alpha1
+  adapter: process
+registryChecks:
+  coreTestMatrix:
+  - 0.1.1

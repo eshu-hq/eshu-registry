@@ -110,9 +110,17 @@ func (v *entryValidator) validateRequired(e Entry) {
 	}
 }
 
+func isFirstParty(e Entry) bool {
+	return e.Publisher == "eshu-hq" && e.LifecycleChannel == "first-party"
+}
+
 func (v *entryValidator) validateChannelAndPublication(e Entry) {
 	switch e.LifecycleChannel {
-	case "experimental", "community-maintained", "verified", "first-party":
+	case "experimental", "community-maintained", "verified":
+	case "first-party":
+		if e.Publisher != "eshu-hq" {
+			v.add("unsupported_channel", "lifecycleChannel", "lifecycleChannel \"first-party\" is reserved for publisher \"eshu-hq\"")
+		}
 	default:
 		v.add("unsupported_channel", "lifecycleChannel", fmt.Sprintf("unsupported lifecycle channel %q", e.LifecycleChannel))
 	}
@@ -185,12 +193,23 @@ func (v *entryValidator) validateCollector(e Entry) {
 	if len(e.EmittedFacts) == 0 {
 		v.add("missing_field", "emittedFacts", "at least one emitted fact kind is required")
 	}
+	firstParty := isFirstParty(e)
+	seenKinds := make(map[string]struct{}, len(e.EmittedFacts))
 	for i, fact := range e.EmittedFacts {
 		field := fmt.Sprintf("emittedFacts[%d]", i)
-		if !identifierPattern.MatchString(fact.Kind) || !strings.Contains(fact.Kind, ".") {
-			v.add("unsupported_fact_kind", field+".kind", "fact kind must be a lowercase, namespaced identifier")
-		} else if coreOwnedFactKind(fact.Kind) {
-			v.add("unsupported_fact_kind", field+".kind", "fact kind sits in a core-owned namespace; community collectors must use a vendor reverse-DNS prefix such as <org>.<domain>.<kind>")
+		if !identifierPattern.MatchString(fact.Kind) {
+			v.add("unsupported_fact_kind", field+".kind", "fact kind must be a lowercase canonical identifier")
+		} else if !firstParty {
+			if !strings.Contains(fact.Kind, ".") {
+				v.add("unsupported_fact_kind", field+".kind", "fact kind must be a lowercase, namespaced identifier")
+			} else if coreOwnedFactKind(fact.Kind) {
+				v.add("unsupported_fact_kind", field+".kind", "fact kind sits in a core-owned namespace; community collectors must use a vendor reverse-DNS prefix such as <org>.<domain>.<kind>")
+			}
+		}
+		if _, dup := seenKinds[fact.Kind]; dup {
+			v.add("duplicate_fact_kind", field+".kind", fmt.Sprintf("fact kind is already claimed by %q", e.ComponentID))
+		} else if fact.Kind != "" {
+			seenKinds[fact.Kind] = struct{}{}
 		}
 		v.validateSchemaVersions(field, fact.SchemaVersions)
 		if len(fact.SourceConfidence) == 0 {

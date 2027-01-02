@@ -1,0 +1,80 @@
+componentId: dev.eshu.collector.azure-cloud
+publisher: eshu-hq
+version: 0.2.1
+lifecycleChannel: first-party
+manifestDigest: sha256:9e6b3110c7f05600cff0d956281ec44cd0ad452504c02d4c27cd8ff0b5e4e7ee
+artifacts:
+- image: ghcr.io/eshu-hq/eshu-collector-azure-cloud@sha256:bcfbab58c0c4adcc817b7e3ce541265db935b309a69f738235e20037433edefc
+compatibleCore: '>=0.1.1 <0.2.0'
+componentType: collector
+collectorKinds:
+- azure
+emittedFacts:
+- kind: azure_cloud_resource
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: azure_cloud_relationship
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: azure_tag_observation
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: azure_identity_observation
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: azure_dns_record
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: azure_image_reference
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: azure_resource_change
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: azure_collection_warning
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+consumerContracts:
+  reducer:
+    phases:
+    - azure_resource_materialization
+    - dns_record_materialization
+telemetry:
+  metricsPrefix: eshu_dp_azure_
+source:
+  repository: https://github.com/eshu-hq/eshu-collector-azure-cloud
+review:
+  pr: https://github.com/eshu-hq/eshu/issues/13818
+provenance:
+  required: true
+  mode: sigstore
+  signature: sigstore:sha256:bcfbab58c0c4adcc817b7e3ce541265db935b309a69f738235e20037433edefc
+conformance:
+  schemaVersion: eshu.extension.conformance.v1
+  status: passed
+  proofUri: https://github.com/eshu-hq/eshu-collector-azure-cloud/tree/v0.2.1
+publication:
+  status: published
+compatibilityBadge:
+  manifestApiVersion: eshu.dev/v1alpha1
+  runtimeProtocol: collector-sdk/v1alpha1
+  adapter: process
+registryChecks:
+  coreTestMatrix:
+  - 0.1.1

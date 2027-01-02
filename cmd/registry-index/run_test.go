@@ -251,13 +251,14 @@ func TestAppendOnlyFlagAlias(t *testing.T) {
 
 func TestPlanAndUnknownMode(t *testing.T) {
 	code, stdout, stderr := runCLI(t, "conformance-plan", "-root", seedRoot)
-	if code != 0 || !strings.Contains(stdout, `"status": "gated"`) || !strings.Contains(stdout, "draft_unreleased") {
+	if code != 0 || !strings.Contains(stdout, `"status": "gated"`) || !strings.Contains(stdout, "draft_unreleased") || !strings.Contains(stdout, `"status": "run"`) {
 		t.Fatalf("plan exit %d, stdout %s, stderr %s", code, stdout, stderr)
 	}
 	if code, _, _ := runCLI(t, "bogus"); code != 2 {
 		t.Fatalf("unknown mode exit %d, want 2", code)
 	}
-	if code, stdout, _ := runCLI(t, "verify-provenance", "-root", seedRoot); code != 0 || !strings.Contains(stdout, "no published entries") {
+	draftRoot := writeEntry(t, strings.Replace(publishedEntry, "status: published", "status: draft", 1))
+	if code, stdout, _ := runCLI(t, "verify-provenance", "-root", draftRoot); code != 0 || !strings.Contains(stdout, "no published entries") {
 		t.Fatalf("draft-only registry must pass provenance cleanly, got %d %s", code, stdout)
 	}
 }

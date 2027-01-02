@@ -1,0 +1,79 @@
+componentId: dev.eshu.collector.sbom-attestation
+publisher: eshu-hq
+version: 0.3.1
+lifecycleChannel: first-party
+manifestDigest: sha256:f0e642538b059f67827d5f4570956123176543dc72a9f7f44a66a8df7537d82a
+artifacts:
+- image: ghcr.io/eshu-hq/eshu-collector-sbom-attestation@sha256:bc393ce154b72c3703405c8a4c0046be3147a52356feb069454642e3c959e9da
+compatibleCore: '>=0.1.1 <0.2.0'
+componentType: collector
+collectorKinds:
+- sbom_attestation
+emittedFacts:
+- kind: sbom.document
+  schemaVersions:
+  - 1.1.0
+  sourceConfidence:
+  - reported
+- kind: sbom.component
+  schemaVersions:
+  - 1.1.0
+  sourceConfidence:
+  - reported
+- kind: sbom.dependency_relationship
+  schemaVersions:
+  - 1.1.0
+  sourceConfidence:
+  - reported
+- kind: sbom.external_reference
+  schemaVersions:
+  - 1.1.0
+  sourceConfidence:
+  - reported
+- kind: attestation.statement
+  schemaVersions:
+  - 1.1.0
+  sourceConfidence:
+  - reported
+- kind: attestation.slsa_provenance
+  schemaVersions:
+  - 1.1.0
+  sourceConfidence:
+  - reported
+- kind: attestation.signature_verification
+  schemaVersions:
+  - 1.1.0
+  sourceConfidence:
+  - reported
+- kind: sbom.warning
+  schemaVersions:
+  - 1.1.0
+  sourceConfidence:
+  - reported
+consumerContracts:
+  reducer:
+    phases:
+    - sbom_attestation_attachment
+telemetry:
+  metricsPrefix: eshu_dp_sbom_attestation_
+source:
+  repository: https://github.com/eshu-hq/eshu-collector-sbom-attestation
+review:
+  pr: https://github.com/eshu-hq/eshu/issues/13818
+provenance:
+  required: true
+  mode: sigstore
+  signature: sigstore:sha256:bc393ce154b72c3703405c8a4c0046be3147a52356feb069454642e3c959e9da
+conformance:
+  schemaVersion: eshu.extension.conformance.v1
+  status: passed
+  proofUri: https://github.com/eshu-hq/eshu-collector-sbom-attestation/tree/v0.3.1
+publication:
+  status: published
+compatibilityBadge:
+  manifestApiVersion: eshu.dev/v1alpha1
+  runtimeProtocol: collector-sdk/v1alpha1
+  adapter: process
+registryChecks:
+  coreTestMatrix:
+  - 0.1.1

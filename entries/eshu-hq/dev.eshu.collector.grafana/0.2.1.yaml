@@ -1,0 +1,69 @@
+componentId: dev.eshu.collector.grafana
+publisher: eshu-hq
+version: 0.2.1
+lifecycleChannel: first-party
+manifestDigest: sha256:f0db2fa3ec0db1a506b65b32af95e6ef4d72cc77b3073832ac740d62d2339e05
+artifacts:
+- image: ghcr.io/eshu-hq/eshu-collector-grafana@sha256:9c50b7311cf80b25ce68b9cf623f8e630d03d73c9dcdbec7cd4fe4d0a7fa3c27
+compatibleCore: '>=0.1.1 <0.2.0'
+componentType: collector
+collectorKinds:
+- grafana
+emittedFacts:
+- kind: observability.source_instance
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: observability.observed_dashboard
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: observability.observed_rule
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: observability.contact_point
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: observability.active_alert
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: observability.coverage_warning
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+consumerContracts:
+  reducer:
+    phases:
+    - observability_coverage_correlation
+telemetry:
+  metricsPrefix: eshu_dp_grafana_
+source:
+  repository: https://github.com/eshu-hq/eshu-collector-grafana
+review:
+  pr: https://github.com/eshu-hq/eshu/issues/13818
+provenance:
+  required: true
+  mode: sigstore
+  signature: sigstore:sha256:9c50b7311cf80b25ce68b9cf623f8e630d03d73c9dcdbec7cd4fe4d0a7fa3c27
+conformance:
+  schemaVersion: eshu.extension.conformance.v1
+  status: passed
+  proofUri: https://github.com/eshu-hq/eshu-collector-grafana/tree/v0.2.1
+publication:
+  status: published
+compatibilityBadge:
+  manifestApiVersion: eshu.dev/v1alpha1
+  runtimeProtocol: collector-sdk/v1alpha1
+  adapter: process
+registryChecks:
+  coreTestMatrix:
+  - 0.1.1

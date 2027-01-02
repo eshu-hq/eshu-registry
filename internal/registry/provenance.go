@@ -138,8 +138,14 @@ func VerifyPublishedRecords(ctx context.Context, run CommandRunner, cosign strin
 func verifyArtifact(ctx context.Context, run CommandRunner, cosign string, e Entry, identity, image string) error {
 	base := []string{"--certificate-identity-regexp", identity, "--certificate-oidc-issuer", GitHubOIDCIssuer, "--check-claims", "--output", "json"}
 	verify := append([]string{"verify"}, base...)
-	for _, annotation := range ExpectedAnnotations(e) {
-		verify = append(verify, "-a", annotation)
+	// First-party collector release workflows sign images with keyless Sigstore
+	// v0.3 DSSE bundles (without simple-signing -a annotations) alongside
+	// GitHub SLSA v1 provenance attestations. Community entries continue to
+	// require every eshu.component.* signature annotation.
+	if !isFirstParty(e) {
+		for _, annotation := range ExpectedAnnotations(e) {
+			verify = append(verify, "-a", annotation)
+		}
 	}
 	verify = append(verify, image)
 	if err := run(ctx, cosign, verify...); err != nil {

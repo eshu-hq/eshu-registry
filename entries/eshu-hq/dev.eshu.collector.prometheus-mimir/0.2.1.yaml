@@ -1,0 +1,69 @@
+componentId: dev.eshu.collector.prometheus-mimir
+publisher: eshu-hq
+version: 0.2.1
+lifecycleChannel: first-party
+manifestDigest: sha256:ce23708da11485b600c874a0cee08f6aec28a49b9719c3f26b5f911ced78c713
+artifacts:
+- image: ghcr.io/eshu-hq/eshu-collector-prometheus-mimir@sha256:80d0fcd7fb0be0e77b6fa6f0388ffb6d780940a480393eceeaa1c829ee3cfbb4
+compatibleCore: '>=0.1.1 <0.2.0'
+componentType: collector
+collectorKinds:
+- prometheus_mimir
+emittedFacts:
+- kind: observability.source_instance
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: observability.observed_target
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: observability.observed_rule
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: observability.active_alert
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: observability.service_graph_edge
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: observability.coverage_warning
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+consumerContracts:
+  reducer:
+    phases:
+    - observability_coverage_correlation
+telemetry:
+  metricsPrefix: eshu_dp_prometheus_mimir_
+source:
+  repository: https://github.com/eshu-hq/eshu-collector-prometheus-mimir
+review:
+  pr: https://github.com/eshu-hq/eshu/issues/13818
+provenance:
+  required: true
+  mode: sigstore
+  signature: sigstore:sha256:80d0fcd7fb0be0e77b6fa6f0388ffb6d780940a480393eceeaa1c829ee3cfbb4
+conformance:
+  schemaVersion: eshu.extension.conformance.v1
+  status: passed
+  proofUri: https://github.com/eshu-hq/eshu-collector-prometheus-mimir/tree/v0.2.1
+publication:
+  status: published
+compatibilityBadge:
+  manifestApiVersion: eshu.dev/v1alpha1
+  runtimeProtocol: collector-sdk/v1alpha1
+  adapter: process
+registryChecks:
+  coreTestMatrix:
+  - 0.1.1

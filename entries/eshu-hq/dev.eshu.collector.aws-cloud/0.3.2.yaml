@@ -1,0 +1,172 @@
+componentId: dev.eshu.collector.aws-cloud
+publisher: eshu-hq
+version: 0.3.2
+lifecycleChannel: first-party
+manifestDigest: sha256:231c9e6888cb21552a5e72d385b60794c14bbde81001fe3fec5a369c2e527f06
+artifacts:
+- image: ghcr.io/eshu-hq/eshu-collector-aws-cloud@sha256:d0ba4e256de2aa89aa265cb8457f1e609d046097ef46f7be0c396793936dd8ee
+compatibleCore: '>=0.1.1 <0.2.0'
+componentType: collector
+collectorKinds:
+- aws
+emittedFacts:
+- kind: aws_resource
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: aws_relationship
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: aws_image_reference
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: aws_warning
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: aws_service_attempt
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: s3_bucket_posture
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: aws_dns_record
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: aws_security_group_rule
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: aws_iam_permission
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: aws_iam_principal
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: aws_iam_trust_policy
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: aws_resource_policy_permission
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: ec2_instance_posture
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: rds_instance_posture
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: s3_external_principal_grant
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: cloud_security_finding
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: cloud_resource_vulnerability_posture
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: cloud_trusted_advisor_check
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: cloud_trusted_advisor_resource
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: aws_cloudtrail_activity_summary
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: aws_ssm_host_application
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: aws_ssm_host_platform
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: dev.eshu.collector.aws-cloud.snapshot
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+- kind: dev.eshu.collector.aws-cloud.record
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: dev.eshu.collector.aws-cloud.warning
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - reported
+consumerContracts:
+  reducer:
+    phases:
+    - aws_cloud_runtime_drift
+    - cloud_security_finding_materialization
+    - dns_record_materialization
+    - ec2_instance_node_materialization
+    - rds_posture_materialization
+    - s3_external_principal_grant_materialization
+    - s3_internet_exposure_materialization
+    - secrets_iam_trust_chain
+    - ssm_host_inventory_materialization
+telemetry:
+  metricsPrefix: eshu_dp_aws_cloud_collector_
+source:
+  repository: https://github.com/eshu-hq/eshu-collector-aws-cloud
+review:
+  pr: https://github.com/eshu-hq/eshu/issues/13818
+provenance:
+  required: true
+  mode: sigstore
+  signature: sigstore:sha256:d0ba4e256de2aa89aa265cb8457f1e609d046097ef46f7be0c396793936dd8ee
+conformance:
+  schemaVersion: eshu.extension.conformance.v1
+  status: passed
+  proofUri: https://github.com/eshu-hq/eshu-collector-aws-cloud/tree/v0.3.2
+publication:
+  status: published
+compatibilityBadge:
+  manifestApiVersion: eshu.dev/v1alpha1
+  runtimeProtocol: collector-sdk/v1alpha3
+  adapter: process
+registryChecks:
+  coreTestMatrix:
+  - 0.1.1

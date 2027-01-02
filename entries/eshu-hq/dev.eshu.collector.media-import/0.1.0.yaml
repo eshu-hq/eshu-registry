@@ -1,0 +1,49 @@
+componentId: dev.eshu.collector.media-import
+publisher: eshu-hq
+version: 0.1.0
+lifecycleChannel: first-party
+manifestDigest: sha256:997f1c6643ec5f17122659f5847d1afafac2e3d91050eb177745d86714b7b351
+artifacts:
+- image: ghcr.io/eshu-hq/eshu-collector-media-import@sha256:4d5601c93e2a338ad06bb512dfa5f1a2b83dbac0012cd6444ef8e6e31fa97424
+compatibleCore: '>=0.1.1 <0.2.0'
+componentType: collector
+collectorKinds:
+- documentation
+emittedFacts:
+- kind: documentation_document
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: documentation_section
+  schemaVersions:
+  - 1.1.0
+  sourceConfidence:
+  - observed
+consumerContracts:
+  reducer:
+    phases:
+    - documentation_materialization
+telemetry:
+  metricsPrefix: eshu_dp_media_transcript_
+source:
+  repository: https://github.com/eshu-hq/eshu-collector-media-import
+review:
+  pr: https://github.com/eshu-hq/eshu/issues/13818
+provenance:
+  required: true
+  mode: sigstore
+  signature: sigstore:sha256:4d5601c93e2a338ad06bb512dfa5f1a2b83dbac0012cd6444ef8e6e31fa97424
+conformance:
+  schemaVersion: eshu.extension.conformance.v1
+  status: passed
+  proofUri: https://github.com/eshu-hq/eshu-collector-media-import/tree/v0.1.0
+publication:
+  status: published
+compatibilityBadge:
+  manifestApiVersion: eshu.dev/v1alpha1
+  runtimeProtocol: collector-sdk/v1alpha1
+  adapter: process
+registryChecks:
+  coreTestMatrix:
+  - 0.1.1

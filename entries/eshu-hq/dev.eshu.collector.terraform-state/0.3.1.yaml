@@ -1,0 +1,85 @@
+componentId: dev.eshu.collector.terraform-state
+publisher: eshu-hq
+version: 0.3.1
+lifecycleChannel: first-party
+manifestDigest: sha256:3b51ef6a889d18a2ef51e9b298de9587e4cda73aaa0380827ccfeedb514aec52
+artifacts:
+- image: ghcr.io/eshu-hq/eshu-collector-terraform-state@sha256:0df5f7064d22d26b4ae98dbd658e044e421b03a75a5b469a18095992fe645fe9
+compatibleCore: '>=0.1.1 <0.2.0'
+componentType: collector
+collectorKinds:
+- terraform_state
+emittedFacts:
+- kind: terraform_state_snapshot
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: terraform_state_resource
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: terraform_state_output
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: terraform_state_module
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: terraform_state_provider_binding
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: terraform_state_tag_observation
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: terraform_state_warning
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: incident_routing.applied_pagerduty_resource
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+- kind: incident_routing.applied_alert_route
+  schemaVersions:
+  - 1.0.0
+  sourceConfidence:
+  - observed
+consumerContracts:
+  reducer:
+    phases:
+    - config_state_drift
+    - incident_routing_materialization
+telemetry:
+  metricsPrefix: eshu_dp_tfstate_
+source:
+  repository: https://github.com/eshu-hq/eshu-collector-terraform-state
+review:
+  pr: https://github.com/eshu-hq/eshu/issues/13818
+provenance:
+  required: true
+  mode: sigstore
+  signature: sigstore:sha256:0df5f7064d22d26b4ae98dbd658e044e421b03a75a5b469a18095992fe645fe9
+conformance:
+  schemaVersion: eshu.extension.conformance.v1
+  status: passed
+  proofUri: https://github.com/eshu-hq/eshu-collector-terraform-state/tree/v0.3.1
+publication:
+  status: published
+compatibilityBadge:
+  manifestApiVersion: eshu.dev/v1alpha1
+  runtimeProtocol: collector-sdk/v1alpha1
+  adapter: process
+registryChecks:
+  coreTestMatrix:
+  - 0.1.1
